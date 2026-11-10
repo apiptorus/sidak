@@ -1,0 +1,31 @@
+const jwt = require('jsonwebtoken');
+const db = require('./db');
+const { HttpError } = require('./util');
+
+const SECRET = process.env.JWT_SECRET || 'dev-secret-ubah-di-env';
+const MINUTES = Number(process.env.SESSION_MINUTES || 30);
+
+const signToken = (u) => jwt.sign({ id: u.id }, SECRET, { expiresIn: MINUTES * 60 });
+
+// Wajib login. Token diperbarui di setiap request (sesi geser) -> kedaluwarsa 30 menit tanpa aktivitas.
+async function auth(req, res, next) {
+  try {
+    const h = req.headers.authorization || '';
+    if (!h.startsWith('Bearer ')) throw new Error('no token');
+    const payload = jwt.verify(h.slice(7), SECRET);
+    const rows = await db.query(
+      'SELECT id, username, nama_lengkap, role, no_rt_binaan, no_rw_binaan, no_kk, status_akun FROM users WHERE id = ?', [payload.id]);
+    const u = rows[0];
+    if (!u || u.status_akun !== 'aktif') throw new Error('inactive');
+    req.user = u;
+    res.setHeader('X-Token', signToken(u));
+    res.setHeader('Access-Control-Expose-Headers', 'X-Token');
+    next();
+  } catch (e) {
+    next(new HttpError(401, 'Sesi berakhir, silakan masuk kembali.'));
+  }
+}
+const allow = (...roles) => (req, res, next) =>
+  roles.includes(req.user.role) ? next() : next(new HttpError(403, 'Anda tidak memiliki akses.'));
+
+module.exports = { auth, allow, signToken };

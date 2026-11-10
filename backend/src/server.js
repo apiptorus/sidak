@@ -1,0 +1,45 @@
+require('dotenv').config();
+const express = require('express');
+const cors = require('cors');
+const path = require('path');
+const fs = require('fs');
+const { auth, allow } = require('./auth');
+
+const app = express();
+app.use(cors({ origin: true, exposedHeaders: ['X-Token'] }));
+app.use(express.json({ limit: '1mb' }));
+
+app.get('/api/health', (req, res) => res.json({ ok: true }));
+app.use('/api/auth', require('./routes/auth'));
+
+// Semua rute di bawah wajib login. Pembatasan role & wilayah ada di tiap rute (lihat scope.js).
+app.use('/api/dashboard', auth, require('./routes/dashboard'));
+app.use('/api/kk', auth, require('./routes/kk'));
+app.use('/api/penduduk', auth, require('./routes/penduduk'));
+app.use('/api/jenis-surat', auth, require('./routes/jenisSurat'));
+app.use('/api/pengajuan', auth, require('./routes/pengajuan'));
+app.use('/api/pengaduan', auth, require('./routes/pengaduan'));
+app.use('/api/mutasi', auth, require('./routes/mutasi'));
+app.use('/api/users', auth, allow('operator', 'admin'), require('./routes/users'));
+app.use('/api/rt', auth, allow('rw', 'admin', 'operator'), require('./routes/rt'));
+app.use('/api/laporan', auth, require('./routes/laporan'));
+app.use('/api/notifikasi', auth, require('./routes/notifikasi'));
+app.use('/api', (req, res) => res.status(404).json({ message: 'Endpoint tidak ditemukan.' }));
+
+// Sajikan frontend hasil build (opsional): frontend/dist
+const dist = path.join(__dirname, '..', '..', 'frontend', 'dist');
+if (fs.existsSync(dist)) {
+  app.use(express.static(dist));
+  app.get('*', (req, res) => res.sendFile(path.join(dist, 'index.html')));
+}
+
+app.use((err, req, res, next) => { // eslint-disable-line
+  if (err.code === 'LIMIT_FILE_SIZE') return res.status(400).json({ message: 'Ukuran berkas maksimal 5 MB.' });
+  const status = err.status || 500;
+  if (status >= 500) console.error(err);
+  res.status(status).json({ message: status >= 500 ? 'Terjadi kesalahan pada server.' : err.message });
+});
+
+const port = Number(process.env.PORT || 3001);
+if (require.main === module) app.listen(port, () => console.log(`SIDAK API berjalan di http://localhost:${port}`));
+module.exports = app;
