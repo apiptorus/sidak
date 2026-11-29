@@ -56,6 +56,9 @@ if (driver === 'sqlite') {
     dateStrings: true,
     flags: ['+FOUND_ROWS'],
     connectionLimit: 10,
+        ssl: process.env.DB_SSL === 'true'
+      ? { minVersion: 'TLSv1.2', rejectUnauthorized: true }
+      : undefined,
   };
   const dbName = process.env.DB_NAME || 'sidak';
   let pool;
