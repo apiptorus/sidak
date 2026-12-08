@@ -59,6 +59,10 @@ if (driver === 'sqlite') {
         ssl: process.env.DB_SSL === 'true'
       ? { minVersion: 'TLSv1.2', rejectUnauthorized: true }
       : undefined,
+      port: process.env.DB_PORT || 3306,
+  ssl: process.env.DB_SSL === 'true'
+    ? { minVersion: 'TLSv1.2', rejectUnauthorized: true }
+    : undefined,
   };
   const dbName = process.env.DB_NAME || 'sidak';
   let pool;
