@@ -3,7 +3,7 @@ const fs = require('fs');
 const db = require('../db');
 const { allow } = require('../auth');
 const { wilayah } = require('../scope');
-const { upload, removeFiles, filePath } = require('../upload');
+const { upload, removeFiles, sendStored } = require('../upload');
 const { notify, rtOf, rwOf, byRole, wargaOfKk } = require('../notify');
 const { suratPdf } = require('../pdf');
 const { periksaIsian, daftarIsian } = require('../surat');
@@ -54,9 +54,7 @@ router.get('/lampiran/:lid', wrap(async (req, res) => {
   const [l] = await db.query('SELECT * FROM lampiran_dokumen WHERE id = ?', [req.params.lid]);
   if (!l) throw new HttpError(404, 'Lampiran tidak ditemukan.');
   await getOne(req.user, l.pengajuan_id);
-  const f = filePath(l.file_path);
-  if (!fs.existsSync(f)) throw new HttpError(404, 'Berkas tidak ada di server.');
-  res.sendFile(f);
+ await sendStored(res, l.file_path);
 }));
 
 router.get('/:id', wrap(async (req, res) => {

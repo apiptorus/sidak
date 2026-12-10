@@ -32,9 +32,7 @@ router.get('/:id', wrap(async (req, res) => res.json(await getOne(req.user, req.
 router.get('/:id/foto', wrap(async (req, res) => {
   const g = await getOne(req.user, req.params.id);
   if (!g.foto_path) throw new HttpError(404, 'Tidak ada foto.');
-  const f = filePath(g.foto_path);
-  if (!fs.existsSync(f)) throw new HttpError(404, 'Berkas tidak ada di server.');
-  res.sendFile(f);
+  await sendStored(res, g.foto_path);
 }));
 
 router.post('/', allow('warga'), upload.fields([{ name: 'foto', maxCount: 1 }]), wrap(async (req, res) => {
