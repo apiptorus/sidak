@@ -120,3 +120,10 @@ Isi `frontend/.env.production` dengan `VITE_API_URL=https://alamat-server-anda` 
 ## Catatan teknis
 - Tabel `users` memakai `username` = Nomor KK untuk akun warga. RT juga menyimpan `no_rw_binaan` (RW induknya) agar nomor RT yang sama di RW berbeda tidak tercampur.
 - Menambah role/fitur baru: tambahkan rute di `backend/src/routes`, **selalu pakai `wilayah(user)`** dari `scope.js` pada query data warga.
+
+## Update: alamat otomatis & tombol WhatsApp
+
+- Form **Ajukan Surat** menampilkan alamat dari data KK (read-only). Jika alamat kosong, tombol kirim dinonaktifkan dan warga diminta menghubungi RT.
+- Tombol **WhatsApp** (tautan `wa.me`, tanpa API/biaya): petugas (RT/RW/Operator/Admin) mendapat "Kirim Pengingat via WhatsApp" dengan pesan sesuai status surat; warga mendapat "Hubungi RT via WhatsApp".
+- Nomor WA warga disimpan per KK (diisi RT saat Daftarkan KK atau lewat tombol "No. WA" di Data KK). Nomor WA petugas diisi admin di Manajemen Akun atau sendiri di Lainnya → Profil.
+- **Database yang sudah berisi data** harus dimigrasi sekali (tidak menghapus data): `cd backend && npm run db:migrate-wa`. Database baru (`db:setup`) sudah otomatis memuat kolomnya.
