@@ -18,8 +18,12 @@ async function jalankan() {
 }
 
 let janji = null;
-// Middleware: tunggu migrasi selesai. Jika gagal, dicoba lagi di request berikutnya.
-module.exports = function pastikanSkema(req, res, next) {
+// Menjalankan migrasi sekali per instans. Jika gagal, dicoba lagi pada pemanggilan berikutnya.
+const cek = () => {
   if (!janji) janji = jalankan().catch((e) => { janji = null; throw e; });
-  janji.then(() => next(), next);
+  return janji;
 };
+// Middleware: tunggu migrasi selesai sebelum request diproses.
+function pastikanSkema(req, res, next) { cek().then(() => next(), next); }
+pastikanSkema.cek = cek;
+module.exports = pastikanSkema;
