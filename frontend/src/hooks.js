@@ -55,3 +55,22 @@ export const STATUS = {
   nonaktif: { label: 'Nonaktif', tone: 'gray' },
   ditolak: { label: 'Ditolak', tone: 'red' },
 };
+
+// ---- WhatsApp (tautan wa.me, tanpa API) ----
+export const waLink = (no, text) => (no ? `https://wa.me/${no}?text=${encodeURIComponent(text || '')}` : null);
+export const tampilWa = (no) => (no ? '0' + String(no).replace(/^62/, '') : '-');
+
+// Pesan pengingat dari petugas ke warga, sesuai status surat
+export function pesanKeWarga(p) {
+  const nama = p.nama_warga, js = p.nama_surat;
+  switch (p.status) {
+    case 'diajukan': return `Halo ${nama}, permohonan ${js} Anda sudah kami terima dan sedang diproses RT. Cek status di SIDAK.`;
+    case 'divalidasi_rt': return `Halo ${nama}, permohonan ${js} Anda sudah divalidasi RT dan diteruskan ke RW.`;
+    case 'disetujui_rw': return `Halo ${nama}, permohonan ${js} Anda sudah disetujui RW dan sedang disiapkan di kantor Desa Kragilan.`;
+    case 'ditolak_rt': case 'ditolak_rw': return `Halo ${nama}, permohonan ${js} Anda ditolak. Alasan: ${p.catatan || '-'}. Silakan ajukan ulang di SIDAK.`;
+    case 'dicetak': return `Halo ${nama}, surat ${js} Anda sudah selesai. Silakan diambil di kantor Desa Kragilan atau cek di SIDAK.`;
+    default: return `Halo ${nama}, ada pembaruan permohonan ${js} Anda di SIDAK.`;
+  }
+}
+// Pesan awal dari warga ke RT
+export const pesanKeRt = (p) => `Halo Pak/Bu RT, saya ${p.nama_warga} (KK ${p.no_kk}) ingin menanyakan permohonan ${p.nama_surat} saya (${p.kode_pengajuan}).`;

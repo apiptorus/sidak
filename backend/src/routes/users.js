@@ -1,12 +1,12 @@
 const router = require('express').Router();
 const bcrypt = require('bcryptjs');
 const db = require('../db');
-const { wrap, HttpError, str, pad2, nowStr } = require('../util');
+const { wrap, HttpError, str, pad2, nowStr, normalWa } = require('../util');
 
 // FR-ATH-02 Manajemen akun (Operator / Admin; dipasang dengan allow() di server.js)
 router.get('/', wrap(async (req, res) => {
   const p = [];
-  let sql = 'SELECT id, username, nama_lengkap, role, no_rt_binaan, no_rw_binaan, no_kk, warga_id, status_akun, created_at FROM users WHERE 1=1';
+  let sql = 'SELECT id, username, nama_lengkap, role, no_rt_binaan, no_rw_binaan, no_kk, no_wa, warga_id, status_akun, created_at FROM users WHERE 1=1';
   if (str(req.query.role)) { sql += ' AND role = ?'; p.push(str(req.query.role)); }
   if (str(req.query.q)) { sql += ' AND (username LIKE ? OR nama_lengkap LIKE ?)'; p.push(`%${str(req.query.q)}%`, `%${str(req.query.q)}%`); }
   sql += ' ORDER BY role, username LIMIT 500';
@@ -20,12 +20,13 @@ router.post('/', wrap(async (req, res) => {
   if (!/^[a-z0-9_.-]{3,50}$/.test(username)) throw new HttpError(400, 'Username 3-50 karakter (huruf kecil, angka, titik, strip).');
   if (!nama) throw new HttpError(400, 'Nama lengkap wajib diisi.');
   if (pw.length < 6) throw new HttpError(400, 'Password minimal 6 karakter.');
+  const noWa = normalWa(b.no_wa);
   const rt = str(b.no_rt_binaan) ? pad2(b.no_rt_binaan) : null, rw = str(b.no_rw_binaan) ? pad2(b.no_rw_binaan) : null;
   if (role === 'rt' && (!rt || !rw)) throw new HttpError(400, 'Akun RT wajib mengisi nomor RT dan RW.');
   if (role === 'rw' && !rw) throw new HttpError(400, 'Akun RW wajib mengisi nomor RW.');
   if ((await db.query('SELECT id FROM users WHERE username=?', [username])).length) throw new HttpError(409, 'Username sudah dipakai.');
-  const r = await db.run('INSERT INTO users (username,password,nama_lengkap,role,no_rt_binaan,no_rw_binaan,status_akun,dibuat_oleh_id,created_at) VALUES (?,?,?,?,?,?,?,?,?)',
-    [username, await bcrypt.hash(pw, 10), nama, role, role === 'rt' ? rt : null, role === 'rt' || role === 'rw' ? rw : null, 'aktif', req.user.id, nowStr()]);
+  const r = await db.run('INSERT INTO users (username,password,nama_lengkap,role,no_rt_binaan,no_rw_binaan,no_wa,status_akun,dibuat_oleh_id,created_at) VALUES (?,?,?,?,?,?,?,?,?,?)',
+    [username, await bcrypt.hash(pw, 10), nama, role, role === 'rt' ? rt : null, role === 'rt' || role === 'rw' ? rw : null, noWa, 'aktif', req.user.id, nowStr()]);
   res.status(201).json({ id: r.insertId });
 }));
 
@@ -39,7 +40,7 @@ router.post('/dari-warga', wrap(async (req, res) => {
   if (!['rt', 'rw'].includes(role)) throw new HttpError(400, 'Jabatan harus RT atau RW.');
   if (!/^[a-z0-9_.-]{3,50}$/.test(username)) throw new HttpError(400, 'Username 3-50 karakter (huruf kecil, angka, titik, strip).');
   if (pw.length < 6) throw new HttpError(400, 'Password minimal 6 karakter.');
-  const w = (await db.query('SELECT wp.id, wp.nama, k.no_rt, k.no_rw FROM warga_profil wp JOIN kartu_keluarga k ON k.id=wp.kk_id WHERE wp.id=?', [b.warga_id]))[0];
+  const w = (await db.query('SELECT wp.id, wp.nama, k.no_rt, k.no_rw, k.no_wa FROM warga_profil wp JOIN kartu_keluarga k ON k.id=wp.kk_id WHERE wp.id=?', [b.warga_id]))[0];
   if (!w) throw new HttpError(404, 'Data warga tidak ditemukan.');
   if ((await db.query("SELECT id FROM users WHERE warga_id=? AND status_akun='aktif'", [w.id])).length)
     throw new HttpError(409, `${w.nama} sudah memegang jabatan aktif. Nonaktifkan akun jabatannya dulu.`);
@@ -48,8 +49,8 @@ router.post('/dari-warga', wrap(async (req, res) => {
     : await db.query("SELECT nama_lengkap FROM users WHERE role='rw' AND no_rw_binaan=? AND status_akun='aktif'", [w.no_rw]);
   if (dup.length) throw new HttpError(409, `${role === 'rt' ? `RT ${w.no_rt}/RW ${w.no_rw}` : `RW ${w.no_rw}`} sudah dijabat ${dup[0].nama_lengkap}. Nonaktifkan akunnya dulu.`);
   if ((await db.query('SELECT id FROM users WHERE username=?', [username])).length) throw new HttpError(409, 'Username sudah dipakai.');
-  const r = await db.run('INSERT INTO users (username,password,nama_lengkap,role,no_rt_binaan,no_rw_binaan,status_akun,dibuat_oleh_id,warga_id,created_at) VALUES (?,?,?,?,?,?,?,?,?,?)',
-    [username, await bcrypt.hash(pw, 10), w.nama, role, role === 'rt' ? w.no_rt : null, w.no_rw, 'aktif', req.user.id, w.id, nowStr()]);
+  const r = await db.run('INSERT INTO users (username,password,nama_lengkap,role,no_rt_binaan,no_rw_binaan,no_wa,status_akun,dibuat_oleh_id,warga_id,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
+    [username, await bcrypt.hash(pw, 10), w.nama, role, role === 'rt' ? w.no_rt : null, w.no_rw, w.no_wa || null, 'aktif', req.user.id, w.id, nowStr()]);
   res.status(201).json({ id: r.insertId });
 }));
 
@@ -78,7 +79,8 @@ router.put('/:id', wrap(async (req, res) => {
       if (dup.length) throw new HttpError(409, `${role === 'rt' ? `RT ${rt}/RW ${rw}` : `RW ${rw}`} sudah dijabat ${dup[0].nama_lengkap}. Nonaktifkan akunnya dulu.`);
     }
   }
-  await db.run('UPDATE users SET nama_lengkap=?, username=?, role=?, no_rt_binaan=?, no_rw_binaan=? WHERE id=?', [nama, username, role, rt, rw, t.id]);
+  const noWa = b.no_wa === undefined ? t.no_wa : normalWa(b.no_wa);
+  await db.run('UPDATE users SET nama_lengkap=?, username=?, role=?, no_rt_binaan=?, no_rw_binaan=?, no_wa=? WHERE id=?', [nama, username, role, rt, rw, noWa, t.id]);
   res.json({ ok: true });
 }));
 

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { api, fetchBlob, openBlob } from '../api.js';
-import { useApi, useDebounced, qs, fmtDate, fmtDateTime } from '../hooks.js';
+import { useApi, useDebounced, qs, fmtDate, fmtDateTime, waLink, pesanKeWarga, pesanKeRt } from '../hooks.js';
 import { go } from '../router.js';
 import { Page } from '../components/Layout.jsx';
 import { Icon, Loading, ErrorBox, Empty, Badge, Chips, SearchBox, SecTitle, AuthImage, useUi, Field } from '../ui.jsx';
@@ -130,6 +130,15 @@ export function SuratDetail({ user, params, unread }) {
       </ul></div>
 
       <div style={{ marginTop: 14 }}>
+        {user.role === 'warga' ? (
+          p.no_wa_rt
+            ? <a className="btn wa" href={waLink(p.no_wa_rt, pesanKeRt(p))} target="_blank" rel="noopener noreferrer" style={{ marginBottom: 12 }}><Icon name="chat" size={18} /> Hubungi RT via WhatsApp</a>
+            : <button className="btn wa" disabled style={{ marginBottom: 12 }}>Nomor WhatsApp RT belum diisi</button>
+        ) : (
+          p.no_wa_warga
+            ? <a className="btn wa" href={waLink(p.no_wa_warga, pesanKeWarga(p))} target="_blank" rel="noopener noreferrer" style={{ marginBottom: 12 }}><Icon name="chat" size={18} /> Kirim Pengingat via WhatsApp</a>
+            : <button className="btn wa" disabled style={{ marginBottom: 12 }}>Nomor WhatsApp belum diisi</button>
+        )}
         {user.role === 'rt' && p.status === 'diajukan' && (
           <div className="btnRow">
             <button className="btn danger" disabled={busy} onClick={() => tolak(`/api/pengajuan/${p.id}/validasi-rt`, 'Tolak pengajuan')}><Icon name="x" size={18} /> Tolak</button>

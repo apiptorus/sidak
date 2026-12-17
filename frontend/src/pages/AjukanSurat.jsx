@@ -81,6 +81,10 @@ export default function AjukanSurat({ unread }) {
               {kk.data.anggota.map((a) => <option key={a.id} value={a.id}>{a.nama} ({a.hubungan_keluarga})</option>)}
             </select>
           </Field>
+          <Field label="Alamat" hint={kk.data.alamat ? 'Alamat diambil dari data KK. Jika salah, hubungi RT.' : undefined}>
+            <input className="input" value={kk.data.alamat ? `${kk.data.alamat}, RT ${kk.data.no_rt} / RW ${kk.data.no_rw}` : ''} readOnly disabled placeholder="Alamat belum terisi" />
+          </Field>
+          {!kk.data.alamat && <div className="err" role="alert">Alamat belum terisi, silakan hubungi RT.</div>}
           <Field label="Jenis surat" hint={selected?.syarat_dokumen ? 'Syarat: ' + selected.syarat_dokumen : undefined}>
             <select className="input" value={f.jenis_surat_id} onChange={set('jenis_surat_id')} required>
               <option value="">Pilih jenis surat</option>
@@ -91,7 +95,7 @@ export default function AjukanSurat({ unread }) {
           <Field label="Keperluan"><textarea className="input" value={f.keperluan} onChange={set('keperluan')} placeholder="Contoh: Persyaratan melamar pekerjaan" required /></Field>
           <FilePick label="Foto KTP" file={ktp} onChange={setKtp} />
           <FilePick label="Foto Kartu Keluarga (KK)" file={kkFile} onChange={setKkFile} />
-          <button className="btn" disabled={busy}>{busy ? 'Mengirim...' : 'Kirim Pengajuan'}</button>
+          <button className="btn" disabled={busy || !kk.data.alamat}>{busy ? 'Mengirim...' : 'Kirim Pengajuan'}</button>
           <div className="hint" style={{ textAlign: 'center', marginTop: 10 }}>Surat dicetak di kantor desa setelah divalidasi RT dan disetujui RW.</div>
         </form>)}
     </Page>

@@ -14,7 +14,7 @@ async function auth(req, res, next) {
     if (!h.startsWith('Bearer ')) throw new Error('no token');
     const payload = jwt.verify(h.slice(7), SECRET);
     const rows = await db.query(
-      'SELECT id, username, nama_lengkap, role, no_rt_binaan, no_rw_binaan, no_kk, status_akun FROM users WHERE id = ?', [payload.id]);
+      'SELECT id, username, nama_lengkap, role, no_rt_binaan, no_rw_binaan, no_kk, no_wa, status_akun FROM users WHERE id = ?', [payload.id]);
     const u = rows[0];
     if (!u || u.status_akun !== 'aktif') throw new Error('inactive');
     req.user = u;

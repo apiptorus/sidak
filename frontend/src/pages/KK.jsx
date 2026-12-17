@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { api } from '../api.js';
-import { useApi, useDebounced, qs, fmtDate } from '../hooks.js';
+import { useApi, useDebounced, qs, fmtDate, tampilWa } from '../hooks.js';
 import { go } from '../router.js';
 import { Page } from '../components/Layout.jsx';
 import { Icon, Loading, ErrorBox, Empty, Badge, Chips, SearchBox, SecTitle, Field, Sheet, useUi } from '../ui.jsx';
@@ -58,6 +58,10 @@ export function KKDetail({ user, params, unread }) {
     const a = await ui.prompt({ title: 'Ubah alamat', label: 'Alamat', initial: k.alamat, required: true });
     if (a) act(() => api.put('/api/kk/' + k.id, { alamat: a }), 'Alamat diperbarui');
   };
+  const ubahWa = async () => {
+    const a = await ui.prompt({ title: 'Nomor WhatsApp keluarga', label: 'Nomor WhatsApp (contoh 081234567890)', initial: k.no_wa ? '0' + k.no_wa.replace(/^62/, '') : '' });
+    if (a !== null && a !== undefined) act(() => api.put('/api/kk/' + k.id, { no_wa: a }), 'Nomor WhatsApp disimpan');
+  };
   const hapusKk = async () => {
     if (await ui.confirm({ title: 'Hapus KK?', text: 'Semua anggota dan akun keluarga ini akan dihapus.', danger: true, okText: 'Hapus' }))
       act(async () => { await api.del('/api/kk/' + k.id); ui.toast('KK dihapus'); go('/kk', true); });
@@ -83,7 +87,7 @@ export function KKDetail({ user, params, unread }) {
         </div>
         <hr className="sep" />
         <dl className="kv">
-          <dt>Alamat</dt><dd>{k.alamat}</dd><dt>Wilayah</dt><dd>RT {k.no_rt} / RW {k.no_rw}</dd>
+          <dt>Alamat</dt><dd>{k.alamat}</dd><dt>Wilayah</dt><dd>RT {k.no_rt} / RW {k.no_rw}</dd><dt>No. WhatsApp</dt><dd>{tampilWa(k.no_wa)}</dd>
           {k.akun && <><dt>Akun login</dt><dd><span className="mono">{k.akun.username}</span> · <Badge status={k.akun.status_akun} /></dd></>}
           <dt>Terdaftar</dt><dd>{fmtDate(k.created_at)}</dd>
         </dl>
@@ -93,6 +97,7 @@ export function KKDetail({ user, params, unread }) {
               ? <button className="btn ghost sm" onClick={() => act(() => api.put(`/api/kk/${k.id}/status`, { status_aktivasi: 'nonaktif' }), 'KK dinonaktifkan')}>Nonaktifkan</button>
               : <button className="btn green sm" onClick={() => act(() => api.put(`/api/kk/${k.id}/status`, { status_aktivasi: 'aktif' }), 'KK diaktifkan')}><Icon name="check" size={15} /> Aktifkan KK</button>)}
             {canEdit && <button className="btn ghost sm" onClick={ubahAlamat}><Icon name="edit" size={15} /> Alamat</button>}
+            {canEdit && <button className="btn ghost sm" onClick={ubahWa}><Icon name="edit" size={15} /> No. WA</button>}
             {user.role === 'admin' && <button className="btn danger sm" onClick={hapusKk}><Icon name="trash" size={15} /> Hapus</button>}
           </div>)}
       </div>
@@ -132,7 +137,7 @@ const kosong = (hub) => ({ nik: '', nama: '', hubungan_keluarga: hub, tempat_lah
 // Pendaftaran KK + anggota + akun warga oleh RT/Admin
 export function KKBaru({ user, unread }) {
   const ui = useUi();
-  const [f, setF] = useState({ no_kk: '', alamat: '', no_rt: '', no_rw: '', aktif: true });
+  const [f, setF] = useState({ no_kk: '', alamat: '', no_wa: '', no_rt: '', no_rw: '', aktif: true });
   const [anggota, setAnggota] = useState([kosong('Kepala Keluarga')]);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
@@ -152,6 +157,7 @@ export function KKBaru({ user, unread }) {
         <div className="card">
           <Field label="Nomor KK (16 digit)" hint="Nomor KK dipakai warga untuk login"><input className="input" inputMode="numeric" maxLength={16} value={f.no_kk} onChange={(e) => setF({ ...f, no_kk: e.target.value })} required /></Field>
           <Field label="Alamat"><input className="input" value={f.alamat} onChange={(e) => setF({ ...f, alamat: e.target.value })} required /></Field>
+          <Field label="Nomor WhatsApp keluarga" hint="Dipakai untuk pengingat status surat lewat WhatsApp (boleh dikosongkan)"><input className="input" inputMode="tel" placeholder="081234567890" value={f.no_wa} onChange={(e) => setF({ ...f, no_wa: e.target.value })} /></Field>
           {user.role === 'admin'
             ? <div className="split"><Field label="RT"><input className="input" inputMode="numeric" value={f.no_rt} onChange={(e) => setF({ ...f, no_rt: e.target.value })} required /></Field>
               <Field label="RW"><input className="input" inputMode="numeric" value={f.no_rw} onChange={(e) => setF({ ...f, no_rw: e.target.value })} required /></Field></div>

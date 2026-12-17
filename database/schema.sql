@@ -10,6 +10,7 @@ CREATE TABLE users (
   no_rt_binaan VARCHAR(10) NULL,
   no_rw_binaan VARCHAR(10) NULL,
   no_kk VARCHAR(16) NULL UNIQUE,
+  no_wa VARCHAR(20) NULL,
   status_akun ENUM('aktif','nonaktif') NOT NULL DEFAULT 'aktif',
   dibuat_oleh_id BIGINT NULL,
   warga_id BIGINT NULL,
@@ -23,6 +24,7 @@ CREATE TABLE kartu_keluarga (
   alamat VARCHAR(255) NOT NULL,
   no_rt VARCHAR(10) NOT NULL,
   no_rw VARCHAR(10) NOT NULL,
+  no_wa VARCHAR(20) NULL,
   status_aktivasi ENUM('menunggu','aktif','nonaktif') NOT NULL DEFAULT 'aktif',
   diaktifkan_oleh_id BIGINT NULL,
   created_at DATETIME NOT NULL

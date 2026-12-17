@@ -8,6 +8,7 @@
     "dev": "node --watch src/server.js",
     "db:setup": "node scripts/initdb.js",
     "db:demo": "node scripts/demo.js",
+    "db:migrate-wa": "node scripts/migrate-wa.js",
     "surat:update": "node scripts/update-jenis-surat.js",
     "test": "node scripts/smoke-test.js"
   },

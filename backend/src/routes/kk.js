@@ -4,7 +4,7 @@ const db = require('../db');
 const { allow } = require('../auth');
 const { wilayah } = require('../scope');
 const { notify, wargaOfKk } = require('../notify');
-const { wrap, HttpError, str, isDigits, pad2, nowStr } = require('../util');
+const { wrap, HttpError, str, isDigits, pad2, nowStr, normalWa } = require('../util');
 
 // Ambil 1 KK sesuai wilayah user (404 bila di luar jangkauan)
 async function getKk(user, idParam) {
@@ -44,6 +44,7 @@ router.post('/', allow('rt', 'admin'), wrap(async (req, res) => {
   const rt = u.role === 'rt' ? u.no_rt_binaan : pad2(b.no_rt);
   const rw = u.role === 'rt' ? u.no_rw_binaan : pad2(b.no_rw);
   const alamat = str(b.alamat);
+  const noWa = normalWa(b.no_wa);
   const anggota = Array.isArray(b.anggota) ? b.anggota : [];
   if (!isDigits(no_kk, 16)) throw new HttpError(400, 'No. KK harus 16 digit angka.');
   if (!alamat) throw new HttpError(400, 'Alamat wajib diisi.');
@@ -64,8 +65,8 @@ router.post('/', allow('rt', 'admin'), wrap(async (req, res) => {
   const hash = await bcrypt.hash(require('crypto').randomBytes(24).toString('hex'), 10);
   const kepala = str(anggota[0].nama);
   const kkId = await db.tx(async (t) => {
-    const k = await t.run('INSERT INTO kartu_keluarga (no_kk,kepala_keluarga,alamat,no_rt,no_rw,status_aktivasi,diaktifkan_oleh_id,created_at) VALUES (?,?,?,?,?,?,?,?)',
-      [no_kk, kepala, alamat, rt, rw, aktif ? 'aktif' : 'menunggu', aktif ? u.id : null, nowStr()]);
+    const k = await t.run('INSERT INTO kartu_keluarga (no_kk,kepala_keluarga,alamat,no_rt,no_rw,no_wa,status_aktivasi,diaktifkan_oleh_id,created_at) VALUES (?,?,?,?,?,?,?,?,?)',
+      [no_kk, kepala, alamat, rt, rw, noWa, aktif ? 'aktif' : 'menunggu', aktif ? u.id : null, nowStr()]);
     const usr = await t.run('INSERT INTO users (username,password,nama_lengkap,role,no_kk,status_akun,dibuat_oleh_id,created_at) VALUES (?,?,?,?,?,?,?,?)',
       [no_kk, hash, kepala, 'warga', no_kk, aktif ? 'aktif' : 'nonaktif', u.id, nowStr()]);
     for (let i = 0; i < anggota.length; i++) {
@@ -80,10 +81,15 @@ router.post('/', allow('rt', 'admin'), wrap(async (req, res) => {
 
 router.put('/:id', allow('rt', 'admin'), wrap(async (req, res) => {
   const kk = await getKk(req.user, req.params.id);
-  const alamat = str(req.body.alamat);
-  if (!alamat) throw new HttpError(400, 'Alamat wajib diisi.');
-  await db.run('UPDATE kartu_keluarga SET alamat=? WHERE id=?', [alamat, kk.id]);
-  await db.run('UPDATE warga_profil SET alamat=? WHERE kk_id=?', [alamat, kk.id]);
+  const b = req.body || {};
+  if (b.alamat === undefined && b.no_wa === undefined) throw new HttpError(400, 'Tidak ada data yang diubah.');
+  if (b.alamat !== undefined) {
+    const alamat = str(b.alamat);
+    if (!alamat) throw new HttpError(400, 'Alamat wajib diisi.');
+    await db.run('UPDATE kartu_keluarga SET alamat=? WHERE id=?', [alamat, kk.id]);
+    await db.run('UPDATE warga_profil SET alamat=? WHERE kk_id=?', [alamat, kk.id]);
+  }
+  if (b.no_wa !== undefined) await db.run('UPDATE kartu_keluarga SET no_wa=? WHERE id=?', [normalWa(b.no_wa), kk.id]);
   res.json({ ok: true });
 }));
 

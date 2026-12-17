@@ -76,7 +76,7 @@ export default function Akun({ user, unread }) {
   };
   return (
     <Page title="Manajemen Akun" unread={unread}>
-      <button className="btn" style={{ marginBottom: 14 }} onClick={() => setForm({ username: '', password: '', nama_lengkap: '', role: 'rt', no_rt_binaan: '', no_rw_binaan: '' })}><Icon name="plus" size={18} /> Tambah Akun Petugas</button>
+      <button className="btn" style={{ marginBottom: 14 }} onClick={() => setForm({ username: '', password: '', nama_lengkap: '', role: 'rt', no_rt_binaan: '', no_rw_binaan: '', no_wa: '' })}><Icon name="plus" size={18} /> Tambah Akun Petugas</button>
       {user.role === 'admin' && <button className="btn ghost" style={{ marginBottom: 14 }} onClick={() => setPromosi(true)}><Icon name="users" size={18} /> Jadikan Warga RT / RW</button>}
       <SearchBox value={q} onChange={setQ} placeholder="Cari username atau nama" />
       <Chips value={role} onChange={setRole} options={[{ value: '', label: 'Semua' }, ...Object.entries(ROLE).map(([value, label]) => ({ value, label }))]} />
@@ -87,7 +87,7 @@ export default function Akun({ user, unread }) {
             <div className="top"><span className="t">{u.nama_lengkap}</span><Badge status={u.status_akun} /></div>
             <div className="s"><span className="mono">{u.username}</span> · {ROLE[u.role]}{u.no_rt_binaan ? ` · RT ${u.no_rt_binaan}` : ''}{u.no_rw_binaan ? ` / RW ${u.no_rw_binaan}` : ''}{u.warga_id ? ' · dari data warga' : ''}</div>
             <div className="btnRow">
-              {user.role === 'admin' && u.role !== 'warga' && <button className="btn ghost sm" onClick={() => setForm({ id: u.id, username: u.username, nama_lengkap: u.nama_lengkap, role: u.role, no_rt_binaan: u.no_rt_binaan || '', no_rw_binaan: u.no_rw_binaan || '' })}><Icon name="edit" size={15} /> Ubah</button>}
+              {user.role === 'admin' && u.role !== 'warga' && <button className="btn ghost sm" onClick={() => setForm({ id: u.id, username: u.username, nama_lengkap: u.nama_lengkap, role: u.role, no_rt_binaan: u.no_rt_binaan || '', no_rw_binaan: u.no_rw_binaan || '', no_wa: u.no_wa ? '0' + u.no_wa.replace(/^62/, '') : '' })}><Icon name="edit" size={15} /> Ubah</button>}
               <button className="btn ghost sm" onClick={() => reset(u)}><Icon name="key" size={15} /> Reset password</button>
               {u.id !== user.id && <button className={'btn sm ' + (u.status_akun === 'aktif' ? 'danger' : 'green')} onClick={() => toggle(u)}>{u.status_akun === 'aktif' ? 'Nonaktifkan' : 'Aktifkan'}</button>}
             </div>
@@ -101,6 +101,7 @@ export default function Akun({ user, unread }) {
             {!form.id && <Field label="Password"><input className="input" type="text" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} minLength={6} required /></Field>}
             <Field label="Role"><select className="input" value={form.role} disabled={!!form.id && !(['rt', 'rw'].includes(form.role))} onChange={(e) => setForm({ ...form, role: e.target.value })}>
               <option value="rt">RT</option><option value="rw">RW</option>{(!form.id || !(['rt', 'rw'].includes(form.role))) && <><option value="operator">Operator</option><option value="admin">Admin</option></>}</select></Field>
+            <Field label="Nomor WhatsApp" hint="Dipakai warga untuk menghubungi petugas (boleh dikosongkan)"><input className="input" inputMode="tel" placeholder="081234567890" value={form.no_wa || ''} onChange={(e) => setForm({ ...form, no_wa: e.target.value })} /></Field>
             {['rt', 'rw'].includes(form.role) && (
               <div className="split">
                 {form.role === 'rt' && <Field label="No. RT"><input className="input" inputMode="numeric" value={form.no_rt_binaan} onChange={(e) => setForm({ ...form, no_rt_binaan: e.target.value })} required /></Field>}

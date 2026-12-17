@@ -11,7 +11,8 @@ const { wrap, HttpError, str, ph, nowStr, todayStr } = require('../util');
 
 const BASE = `SELECT p.*, js.nama_surat, js.kode_surat, js.kategori, js.syarat_dokumen,
   wp.nama AS nama_warga, wp.nik, wp.alamat AS alamat_warga, wp.tempat_lahir, wp.tanggal_lahir,
-  k.no_kk, k.no_rt, k.no_rw
+  k.no_kk, k.no_rt, k.no_rw, k.no_wa AS no_wa_warga,
+  (SELECT u.no_wa FROM users u WHERE u.role = 'rt' AND u.no_rt_binaan = k.no_rt AND u.no_rw_binaan = k.no_rw AND u.status_akun = 'aktif' ORDER BY u.id LIMIT 1) AS no_wa_rt
   FROM pengajuan_surat p
   JOIN warga_profil wp ON wp.id = p.warga_id
   JOIN kartu_keluarga k ON k.id = wp.kk_id

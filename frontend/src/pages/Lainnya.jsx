@@ -42,6 +42,11 @@ export function Profil({ user, unread }) {
   const ui = useUi();
   const [f, setF] = useState({ password_lama: '', password_baru: '', ulang: '' });
   const [err, setErr] = useState('');
+  const [wa, setWa] = useState(user.no_wa ? '0' + user.no_wa.replace(/^62/, '') : '');
+  const simpanWa = async (e) => {
+    e.preventDefault();
+    try { await api.put('/api/auth/wa', { no_wa: wa }); ui.toast('Nomor WhatsApp disimpan'); } catch (ex) { ui.toast(ex.message, 'bad'); }
+  };
   const simpan = async (e) => {
     e.preventDefault(); setErr('');
     if (f.password_baru !== f.ulang) return setErr('Konfirmasi password tidak sama.');
@@ -55,6 +60,11 @@ export function Profil({ user, unread }) {
         {user.no_rt_binaan && <><dt>Wilayah</dt><dd>RT {user.no_rt_binaan} / RW {user.no_rw_binaan}</dd></>}
         {!user.no_rt_binaan && user.no_rw_binaan && <><dt>Wilayah</dt><dd>RW {user.no_rw_binaan}</dd></>}
       </dl></div>
+      {user.role !== 'warga' && <form className="card" onSubmit={simpanWa} style={{ marginTop: 12 }}>
+        <b style={{ display: 'block', marginBottom: 12 }}>Nomor WhatsApp</b>
+        <Field label="Nomor WhatsApp Anda" hint="Dipakai warga untuk menghubungi Anda lewat tombol WhatsApp"><input className="input" inputMode="tel" placeholder="081234567890" value={wa} onChange={(e) => setWa(e.target.value)} /></Field>
+        <button className="btn">Simpan nomor</button>
+      </form>}
       {user.role !== 'warga' && <form className="card" onSubmit={simpan} style={{ marginTop: 12 }}>
         <b style={{ display: 'block', marginBottom: 12 }}>Ganti password</b>
         {err && <div className="err">{err}</div>}

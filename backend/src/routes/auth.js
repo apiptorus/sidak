@@ -2,11 +2,11 @@ const router = require('express').Router();
 const bcrypt = require('bcryptjs');
 const db = require('../db');
 const { auth, signToken } = require('../auth');
-const { wrap, HttpError, str } = require('../util');
+const { wrap, HttpError, str, normalWa } = require('../util');
 
 const publicUser = (u) => ({
   id: u.id, username: u.username, nama_lengkap: u.nama_lengkap, role: u.role,
-  no_rt_binaan: u.no_rt_binaan, no_rw_binaan: u.no_rw_binaan, no_kk: u.no_kk,
+  no_rt_binaan: u.no_rt_binaan, no_rw_binaan: u.no_rw_binaan, no_kk: u.no_kk, no_wa: u.no_wa || null,
 });
 
 // FR-ATH-01  Login. Warga: mode "warga" + no_kk. Lainnya: username.
@@ -24,6 +24,14 @@ router.post('/login', wrap(async (req, res) => {
 }));
 
 router.get('/me', auth, (req, res) => res.json({ user: publicUser(req.user) }));
+
+// Petugas (RT/RW/Operator/Admin) mengisi nomor WhatsApp sendiri. Nomor warga disimpan di data KK.
+router.put('/wa', auth, wrap(async (req, res) => {
+  if (req.user.role === 'warga') throw new HttpError(403, 'Nomor WhatsApp warga diubah RT lewat Data KK.');
+  const no_wa = normalWa(req.body && req.body.no_wa);
+  await db.run('UPDATE users SET no_wa=? WHERE id=?', [no_wa, req.user.id]);
+  res.json({ no_wa });
+}));
 
 router.post('/ganti-password', auth, wrap(async (req, res) => {
   if (req.user.role === 'warga') throw new HttpError(403, 'Akun warga masuk dengan Nomor KK, tidak memakai password.');
