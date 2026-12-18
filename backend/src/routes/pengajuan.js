@@ -143,7 +143,7 @@ router.post('/:id/approve-rw', allow('rw'), wrap(async (req, res) => {
   if (!r.affectedRows) throw new HttpError(409, 'Pengajuan belum divalidasi RT atau sudah berubah.');
   const warga = await wargaOfKk(p.no_kk);
   if (aksi === 'setuju') {
-    await notify(warga, 'Surat disetujui RW', `${p.nama_surat} disetujui RW. Silakan datang ke kantor Desa Kragilan, sebutkan kode ${p.kode_pengajuan} ke operator.`, `/surat/${p.id}`);
+    await notify(warga, 'Surat disetujui RW', `${p.nama_surat} sudah disetujui RW dan sedang disiapkan operator desa. Anda akan diberi tahu saat surat siap diambil, belum perlu datang.`, `/surat/${p.id}`);
     await notify(await byRole('operator'), 'Surat siap dicetak', `${p.kode_pengajuan} - ${p.nama_warga}`, `/proses`);
   } else {
     await notify(warga, 'Surat ditolak RW', catatan, `/surat/${p.id}`);
@@ -161,7 +161,7 @@ router.post('/:id/cetak', allow('operator', 'admin'), wrap(async (req, res) => {
     const r = await t.run("UPDATE pengajuan_surat SET status='dicetak', jumlah=?, printed_by_id=?, dicetak_at=? WHERE id=? AND status='disetujui_rw'", [jumlah, req.user.id, nowStr(), p.id]);
     if (!r.affectedRows) throw new HttpError(409, 'Surat belum disetujui RW atau sudah dicetak.');
   });
-  await notify(await wargaOfKk(p.no_kk), 'Surat sudah dicetak', `${p.nama_surat} sudah dicetak, silakan ambil di kantor desa.`, `/surat/${p.id}`);
+  await notify(await wargaOfKk(p.no_kk), 'Surat siap diambil', `${p.nama_surat} sudah dicetak dan siap diambil di kantor Desa Kragilan. Sebutkan kode ${p.kode_pengajuan} dan sebaiknya bawa KTP asli.`, `/surat/${p.id}`);
   res.json({ status: 'dicetak' });
 }));
 

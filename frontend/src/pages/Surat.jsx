@@ -55,17 +55,17 @@ function Langkah({ p }) {
   const T = {
     diajukan: ['Menunggu validasi RT', 'Pengajuan Anda sedang diperiksa Ketua RT. Belum perlu datang ke kantor desa.'],
     divalidasi_rt: ['Menunggu persetujuan RW', 'Sudah divalidasi RT dan kini menunggu persetujuan Ketua RW. Belum perlu datang ke kantor desa.'],
-    disetujui_rw: ['Langkah selanjutnya: datang ke kantor desa', null],
-    dicetak: ['Surat sudah dicetak', null],
+    disetujui_rw: ['Sudah disetujui. Surat sedang disiapkan operator desa', 'Belum perlu datang ke kantor desa. Anda akan mendapat notifikasi (dan pesan WhatsApp dari petugas) saat surat sudah dicetak dan siap diambil. Datanglah setelah status berubah menjadi "Dicetak".'],
+    dicetak: ['Surat siap diambil', null],
   }[p.status];
   if (!T) return null;
-  const ambil = p.status === 'disetujui_rw' || p.status === 'dicetak';
+  const ambil = p.status === 'dicetak';
   return (
     <div className="card" style={{ marginTop: 12, borderLeft: '4px solid ' + (ambil ? '#16a34a' : '#1e88e5') }}>
       <b>{T[0]}</b>
       {ambil ? (
         <ol style={{ margin: '8px 0 0', paddingLeft: 18, color: '#475569' }}>
-          <li>{p.status === 'dicetak' ? 'Surat sudah siap diambil' : 'Pengajuan Anda sudah disetujui RT dan RW. Surat akan dicetak oleh operator'} di <b>Kantor Desa Kragilan</b>.</li>
+          <li>Surat Anda sudah dicetak dan siap diambil di <b>Kantor Desa Kragilan</b>.</li>
           <li>Sebutkan kode surat <b className="mono">{p.kode_pengajuan}</b> kepada operator.</li>
           <li>Sebaiknya bawa KTP asli pemohon.</li>
         </ol>
@@ -95,7 +95,7 @@ export function SuratDetail({ user, params, unread }) {
     setBusy(true);
     try {
       await api.post(`/api/pengajuan/${p.id}/cetak`, { jumlah: Number(jumlah) });
-      ui.toast('Surat dicetak dan diarsipkan');
+      ui.toast('Surat dicetak. Beri tahu warga lewat tombol WhatsApp di halaman detail surat.');
       const blob = await fetchBlob(`/api/pengajuan/${p.id}/pdf`);
       openBlob(blob, p.kode_pengajuan.replace(/\//g, '-') + '.pdf');
       reload();

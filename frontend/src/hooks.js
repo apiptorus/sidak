@@ -71,9 +71,9 @@ function isiPesanKeWarga(p) {
   switch (p.status) {
     case 'diajukan': return `Halo ${nama}, permohonan ${js} Anda sudah kami terima dan sedang diproses RT. Cek status di SIDAK.`;
     case 'divalidasi_rt': return `Halo ${nama}, permohonan ${js} Anda sudah divalidasi RT dan diteruskan ke RW.`;
-    case 'disetujui_rw': return `Halo ${nama}, permohonan ${js} Anda sudah disetujui RT dan RW. Silakan datang ke kantor Desa Kragilan untuk pencetakan, sebutkan kode surat ${p.kode_pengajuan} kepada operator.`;
+    case 'disetujui_rw': return `Halo ${nama}, permohonan ${js} Anda sudah disetujui RT dan RW dan sedang disiapkan operator desa. Kami kabari lagi saat surat siap diambil, belum perlu datang ke kantor desa.`;
     case 'ditolak_rt': case 'ditolak_rw': return `Halo ${nama}, permohonan ${js} Anda ditolak. Alasan: ${p.catatan || '-'}. Silakan ajukan ulang di SIDAK.`;
-    case 'dicetak': return `Halo ${nama}, surat ${js} Anda sudah selesai. Silakan diambil di kantor Desa Kragilan, sebutkan kode surat ${p.kode_pengajuan}.`;
+    case 'dicetak': return `Halo ${nama}, surat ${js} Anda sudah dicetak dan SIAP DIAMBIL di kantor Desa Kragilan. Sebutkan kode surat ${p.kode_pengajuan} dan sebaiknya bawa KTP asli.`;
     default: return `Halo ${nama}, ada pembaruan permohonan ${js} Anda di SIDAK.`;
   }
 }

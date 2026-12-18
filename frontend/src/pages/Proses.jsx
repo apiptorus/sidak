@@ -28,7 +28,7 @@ export default function Proses({ unread }) {
       await api.post(`/api/pengajuan/${found.id}/cetak`, { jumlah: Number(jumlah) });
       const blob = await fetchBlob(`/api/pengajuan/${found.id}/pdf`);
       openBlob(blob, found.kode_pengajuan.replace(/\//g, '-') + '.pdf');
-      ui.toast('Surat dicetak dan diarsipkan');
+      ui.toast('Surat dicetak. Beri tahu warga lewat tombol WhatsApp di halaman detail surat.');
       setFound(null); setKode(''); queue.reload();
     } catch (ex) { ui.toast(ex.message, 'bad'); } finally { setBusy(false); }
   };
