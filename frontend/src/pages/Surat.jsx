@@ -50,6 +50,30 @@ export function SuratList({ user, query, unread, mode }) {
   );
 }
 
+// Petunjuk "apa yang harus dilakukan selanjutnya" untuk warga, sesuai status surat
+function Langkah({ p }) {
+  const T = {
+    diajukan: ['Menunggu validasi RT', 'Pengajuan Anda sedang diperiksa Ketua RT. Belum perlu datang ke kantor desa.'],
+    divalidasi_rt: ['Menunggu persetujuan RW', 'Sudah divalidasi RT dan kini menunggu persetujuan Ketua RW. Belum perlu datang ke kantor desa.'],
+    disetujui_rw: ['Langkah selanjutnya: datang ke kantor desa', null],
+    dicetak: ['Surat sudah dicetak', null],
+  }[p.status];
+  if (!T) return null;
+  const ambil = p.status === 'disetujui_rw' || p.status === 'dicetak';
+  return (
+    <div className="card" style={{ marginTop: 12, borderLeft: '4px solid ' + (ambil ? '#16a34a' : '#1e88e5') }}>
+      <b>{T[0]}</b>
+      {ambil ? (
+        <ol style={{ margin: '8px 0 0', paddingLeft: 18, color: '#475569' }}>
+          <li>{p.status === 'dicetak' ? 'Surat sudah siap diambil' : 'Pengajuan Anda sudah disetujui RT dan RW. Surat akan dicetak oleh operator'} di <b>Kantor Desa Kragilan</b>.</li>
+          <li>Sebutkan kode surat <b className="mono">{p.kode_pengajuan}</b> kepada operator.</li>
+          <li>Sebaiknya bawa KTP asli pemohon.</li>
+        </ol>
+      ) : <div className="hint" style={{ margin: '6px 0 0' }}>{T[1]}</div>}
+    </div>
+  );
+}
+
 const Step = ({ cls, title, sub }) => <li className={cls}><span className="pt" /><b>{title}</b>{sub && <small>{sub}</small>}</li>;
 
 export function SuratDetail({ user, params, unread }) {
@@ -114,6 +138,8 @@ export function SuratDetail({ user, params, unread }) {
 
       {p.catatan && (tolakRt || tolakRw) && <div className="err" style={{ marginTop: 12 }}>Alasan penolakan: {p.catatan}</div>}
 
+      {user.role === 'warga' && <Langkah p={p} />}
+
       <SecTitle title="Dokumen persyaratan" />
       {p.lampiran.length === 0 ? <div className="card"><Empty icon="file" title="Tidak ada lampiran" /></div> : (
         <div className="thumbs">{p.lampiran.map((l) => (
@@ -157,7 +183,7 @@ export function SuratDetail({ user, params, unread }) {
         {['operator', 'admin'].includes(user.role) && p.status === 'dicetak' && (
           <button className="btn ghost" disabled={busy} onClick={lihatPdf}><Icon name="printer" size={18} /> Cetak ulang / lihat PDF</button>)}
         {user.role === 'warga' && p.status === 'diajukan' && <button className="btn ghost" disabled={busy} onClick={batal}>Batalkan pengajuan</button>}
-        {user.role === 'warga' && p.status === 'dicetak' && <div className="card hint" style={{ textAlign: 'center' }}>Surat sudah dicetak. Silakan ambil di kantor Desa Kragilan.</div>}
+
       </div>
       {viewer && <div className="overlay" onClick={() => setViewer(null)} style={{ alignItems: 'center' }}><img src={viewer} alt="Dokumen" style={{ maxWidth: '94%', maxHeight: '90vh', borderRadius: 12 }} /></div>}
     </Page>

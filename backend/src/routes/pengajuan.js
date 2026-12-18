@@ -143,7 +143,7 @@ router.post('/:id/approve-rw', allow('rw'), wrap(async (req, res) => {
   if (!r.affectedRows) throw new HttpError(409, 'Pengajuan belum divalidasi RT atau sudah berubah.');
   const warga = await wargaOfKk(p.no_kk);
   if (aksi === 'setuju') {
-    await notify(warga, 'Surat disetujui RW', `${p.nama_surat} disetujui RW, menunggu dicetak di kantor desa.`, `/surat/${p.id}`);
+    await notify(warga, 'Surat disetujui RW', `${p.nama_surat} disetujui RW. Silakan datang ke kantor Desa Kragilan, sebutkan kode ${p.kode_pengajuan} ke operator.`, `/surat/${p.id}`);
     await notify(await byRole('operator'), 'Surat siap dicetak', `${p.kode_pengajuan} - ${p.nama_warga}`, `/proses`);
   } else {
     await notify(warga, 'Surat ditolak RW', catatan, `/surat/${p.id}`);

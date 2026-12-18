@@ -62,13 +62,18 @@ export const tampilWa = (no) => (no ? '0' + String(no).replace(/^62/, '') : '-')
 
 // Pesan pengingat dari petugas ke warga, sesuai status surat
 export function pesanKeWarga(p) {
+  // Alamat aplikasi (otomatis mengikuti alamat tempat SIDAK dibuka) ditambahkan di akhir pesan
+  const link = typeof window !== 'undefined' ? ` Buka SIDAK: ${window.location.origin}` : '';
+  return isiPesanKeWarga(p) + link;
+}
+function isiPesanKeWarga(p) {
   const nama = p.nama_warga, js = p.nama_surat;
   switch (p.status) {
     case 'diajukan': return `Halo ${nama}, permohonan ${js} Anda sudah kami terima dan sedang diproses RT. Cek status di SIDAK.`;
     case 'divalidasi_rt': return `Halo ${nama}, permohonan ${js} Anda sudah divalidasi RT dan diteruskan ke RW.`;
-    case 'disetujui_rw': return `Halo ${nama}, permohonan ${js} Anda sudah disetujui RW dan sedang disiapkan di kantor Desa Kragilan.`;
+    case 'disetujui_rw': return `Halo ${nama}, permohonan ${js} Anda sudah disetujui RT dan RW. Silakan datang ke kantor Desa Kragilan untuk pencetakan, sebutkan kode surat ${p.kode_pengajuan} kepada operator.`;
     case 'ditolak_rt': case 'ditolak_rw': return `Halo ${nama}, permohonan ${js} Anda ditolak. Alasan: ${p.catatan || '-'}. Silakan ajukan ulang di SIDAK.`;
-    case 'dicetak': return `Halo ${nama}, surat ${js} Anda sudah selesai. Silakan diambil di kantor Desa Kragilan atau cek di SIDAK.`;
+    case 'dicetak': return `Halo ${nama}, surat ${js} Anda sudah selesai. Silakan diambil di kantor Desa Kragilan, sebutkan kode surat ${p.kode_pengajuan}.`;
     default: return `Halo ${nama}, ada pembaruan permohonan ${js} Anda di SIDAK.`;
   }
 }
