@@ -15,14 +15,14 @@ const CFG = {
     quick: [['Penduduk', 'users', '/penduduk'], ['Data KK', 'kk', '/kk'], ['Pengajuan', 'file', '/surat'], ['Pengaduan', 'message', '/pengaduan']],
   },
   operator: {
-    sub: 'Proses surat yang telah disetujui RW',
-    cards: [['disetujui_rw', 'Disetujui RW', 'check', '/proses'], ['diproses', 'Diproses', 'users', '/riwayat?status=diajukan,divalidasi_rt'], ['selesai', 'Surat Selesai', 'printer', '/riwayat']],
-    quick: [['Proses Surat', 'printer', '/proses'], ['Riwayat', 'history', '/riwayat'], ['Penduduk', 'users', '/penduduk'], ['Laporan', 'chart', '/laporan']],
+    sub: 'Cetak surat yang sudah divalidasi',
+    cards: [['disetujui_rw', 'Siap Dicetak', 'check', '/proses'], ['selesai', 'Surat Selesai', 'printer', '/riwayat']],
+    quick: [['Proses Surat', 'printer', '/proses'], ['Riwayat', 'history', '/riwayat']],
   },
   rt: {
     sub: 'Kelola layanan warga di wilayah Anda',
-    cards: [['penduduk', 'Penduduk RT', 'users', '/penduduk'], ['kk', 'KK Wilayah', 'kk', '/kk'], ['aktivasi', 'Aktivasi KK', 'check', '/kk?status=menunggu'], ['validasi', 'Validasi Surat', 'file', '/surat?status=diajukan']],
-    quick: [['Penduduk', 'users', '/penduduk'], ['Aktivasi KK', 'kk', '/kk?status=menunggu'], ['Surat', 'file', '/surat'], ['Pengaduan', 'message', '/pengaduan']],
+    cards: [['penduduk', 'Penduduk RT', 'users', '/penduduk'], ['kk', 'KK Wilayah', 'kk', '/kk'], ['aktivasi', 'Pengesahan Warga', 'check', '/kk?status=menunggu'], ['validasi', 'Validasi Surat', 'file', '/surat?status=diajukan']],
+    quick: [['Penduduk', 'users', '/penduduk'], ['Pengesahan', 'kk', '/kk?status=menunggu'], ['Surat', 'file', '/surat'], ['Pengaduan', 'message', '/pengaduan']],
   },
   rw: {
     sub: 'Pantau RT dan setujui pengajuan warga',

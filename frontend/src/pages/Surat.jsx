@@ -19,7 +19,7 @@ export function SuratList({ user, query, unread, mode }) {
   const [q, setQ] = useState('');
   const [rt, setRt] = useState(query.rt || '');
   const dq = useDebounced(q);
-  const showRt = ['rw', 'admin', 'operator'].includes(user.role);
+  const showRt = ['rw', 'admin'].includes(user.role);
   const rts = useApi(showRt ? '/api/rt' : null);
   const effective = riwayat ? (status || RIWAYAT) : status;
   const { data, loading, error, reload } = useApi('/api/pengajuan' + qs({ status: effective, q: dq, rt }), [effective, dq, rt]);

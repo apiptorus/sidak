@@ -16,7 +16,7 @@ export function KKList({ user, query, unread }) {
   const showRt = ['rw', 'admin', 'operator'].includes(user.role);
   const rts = useApi(showRt ? '/api/rt' : null);
   const { data, loading, error, reload } = useApi('/api/kk' + qs({ q: dq, status, rt }), [dq, status, rt]);
-  const canEdit = ['rt', 'admin'].includes(user.role);
+  const canEdit = user.role === 'admin';
   const aktifkan = async (k, e) => {
     e.stopPropagation();
     try { await api.put(`/api/kk/${k.id}/status`, { status_aktivasi: 'aktif' }); ui.toast('KK diaktifkan, warga bisa login'); reload(); } catch (ex) { ui.toast(ex.message, 'bad'); }
@@ -37,8 +37,8 @@ export function KKList({ user, query, unread }) {
           <button key={k.id} className="item" onClick={() => go('/kk/' + k.id)}>
             <div className="top"><span className="t">{k.kepala_keluarga}</span><Badge status={k.status_aktivasi} /></div>
             <div className="s mono">{k.no_kk}</div>
-            <div className="meta"><span>{k.jumlah_anggota} anggota · RT {k.no_rt}/RW {k.no_rw}</span>
-              {canEdit && k.status_aktivasi === 'menunggu' && <span className="badge blue" role="button" onClick={(e) => aktifkan(k, e)}>Aktifkan</span>}</div>
+            <div className="meta"><span>{k.daftar_mandiri && k.status_aktivasi === 'menunggu' ? 'Daftar mandiri · ' : ''}{k.jumlah_anggota} anggota · RT {k.no_rt}/RW {k.no_rw}</span>
+              {canEdit && !k.daftar_mandiri && k.status_aktivasi === 'menunggu' && <span className="badge blue" role="button" onClick={(e) => aktifkan(k, e)}>Aktifkan</span>}</div>
           </button>))}
     </Page>
   );
@@ -48,11 +48,27 @@ export function KKDetail({ user, params, unread }) {
   const ui = useUi();
   const { data: k, loading, error, reload } = useApi('/api/kk/' + params.id);
   const [form, setForm] = useState(null); // form anggota
-  const canEdit = ['rt', 'admin'].includes(user.role);
+  const [kode, setKode] = useState(null);
+  const canEdit = user.role === 'admin';
   const act = async (fn, msg) => { try { await fn(); if (msg) ui.toast(msg); reload(); } catch (e) { ui.toast(e.message, 'bad'); } };
 
   if (loading && !k) return <Page title="Data KK" unread={unread}><Loading /></Page>;
   if (!k) return <Page title="Data KK" unread={unread}><ErrorBox error={error || 'Tidak ditemukan'} /></Page>;
+
+  const menunggu = !!k.daftar_mandiri && k.status_aktivasi === 'menunggu';
+  const sahkan = async (aksi) => {
+    const tolak = aksi === 'tolak';
+    if (!(await ui.confirm({ title: tolak ? 'Tolak pendaftaran?' : 'Sahkan pendaftaran?', text: tolak ? 'Data pendaftaran akan dihapus.' : 'Pastikan data sesuai dengan KK asli.', danger: tolak, okText: tolak ? 'Tolak' : 'Sahkan' }))) return;
+    try {
+      await api.post(`/api/kk/${k.id}/pengesahan`, { aksi });
+      ui.toast(tolak ? 'Pendaftaran ditolak' : 'Pendaftaran disahkan');
+      if (tolak) go('/kk', true); else reload();
+    } catch (e) { ui.toast(e.message, 'bad'); }
+  };
+  const buatKode = async () => {
+    if (!(await ui.confirm({ title: 'Buat kode aktivasi baru?', text: 'Password lama tidak bisa dipakai lagi.', okText: 'Buat kode' }))) return;
+    act(async () => setKode((await api.post(`/api/kk/${k.id}/kode-aktivasi`)).kode_aktivasi));
+  };
 
   const ubahAlamat = async () => {
     const a = await ui.prompt({ title: 'Ubah alamat', label: 'Alamat', initial: k.alamat, required: true });
@@ -80,6 +96,15 @@ export function KKDetail({ user, params, unread }) {
 
   return (
     <Page title="Data Keluarga" unread={unread}>
+      {kode && <KodeAktivasi kode={kode} noKk={k.no_kk} />}
+      {menunggu && ['rt', 'rw', 'admin'].includes(user.role) && (
+        <div className="card" style={{ marginBottom: 14 }}>
+          <b>Pendaftaran mandiri menunggu pengesahan</b>
+          <div className="btnRow" style={{ marginTop: 10 }}>
+            <button className="btn ghost" onClick={() => sahkan('tolak')}>Tolak</button>
+            <button className="btn green" onClick={() => sahkan('setuju')}>Sahkan</button>
+          </div>
+        </div>)}
       <div className="card">
         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
           <div><div style={{ fontWeight: 800, fontSize: 16 }}>{k.kepala_keluarga}</div><div className="mono hint">{k.no_kk}</div></div>
@@ -93,9 +118,10 @@ export function KKDetail({ user, params, unread }) {
         </dl>
         {(canEdit || user.role === 'operator') && (
           <div className="btnRow" style={{ flexWrap: 'wrap' }}>
-            {canEdit && (k.status_aktivasi === 'aktif'
+            {canEdit && !menunggu && (k.status_aktivasi === 'aktif'
               ? <button className="btn ghost sm" onClick={() => act(() => api.put(`/api/kk/${k.id}/status`, { status_aktivasi: 'nonaktif' }), 'KK dinonaktifkan')}>Nonaktifkan</button>
               : <button className="btn green sm" onClick={() => act(() => api.put(`/api/kk/${k.id}/status`, { status_aktivasi: 'aktif' }), 'KK diaktifkan')}><Icon name="check" size={15} /> Aktifkan KK</button>)}
+            {canEdit && !menunggu && <button className="btn ghost sm" onClick={buatKode}>Kode aktivasi</button>}
             {canEdit && <button className="btn ghost sm" onClick={ubahAlamat}><Icon name="edit" size={15} /> Alamat</button>}
             {canEdit && <button className="btn ghost sm" onClick={ubahWa}><Icon name="edit" size={15} /> No. WA</button>}
             {user.role === 'admin' && <button className="btn danger sm" onClick={hapusKk}><Icon name="trash" size={15} /> Hapus</button>}
@@ -132,9 +158,17 @@ export function KKDetail({ user, params, unread }) {
   );
 }
 
+const KodeAktivasi = ({ kode, noKk }) => (
+  <div className="card" style={{ textAlign: 'center', marginBottom: 14 }}>
+    <div className="hint">Kode aktivasi untuk KK <span className="mono">{noKk}</span></div>
+    <div className="mono" style={{ fontSize: 30, fontWeight: 800, letterSpacing: 4, margin: '10px 0' }}>{kode}</div>
+    <div className="hint">Catat dan berikan ke warga. Kode hanya ditampilkan sekali. Warga membuka Masuk sebagai Warga → Aktivasi akun.</div>
+  </div>
+);
+
 const kosong = (hub) => ({ nik: '', nama: '', hubungan_keluarga: hub, tempat_lahir: '', tanggal_lahir: '' });
 
-// Pendaftaran KK + anggota + akun warga oleh RT/Admin
+// Pendaftaran KK + anggota + akun warga oleh Admin
 export function KKBaru({ user, unread }) {
   const ui = useUi();
   const [f, setF] = useState({ no_kk: '', alamat: '', no_wa: '', no_rt: '', no_rw: '', aktif: true });
@@ -143,13 +177,21 @@ export function KKBaru({ user, unread }) {
   const [busy, setBusy] = useState(false);
   const setA = (i, k, v) => setAnggota(anggota.map((a, j) => (j === i ? { ...a, [k]: v } : a)));
 
+  const [hasil, setHasil] = useState(null);
+
   const submit = async (e) => {
     e.preventDefault(); setErr(''); setBusy(true);
     try {
       const r = await api.post('/api/kk', { ...f, anggota });
-      ui.toast('KK terdaftar. Warga login cukup dengan Nomor KK.'); go('/kk/' + r.id, true);
+      setHasil(r); window.scrollTo(0, 0);
     } catch (ex) { setErr(ex.message); window.scrollTo({ top: 0, behavior: 'smooth' }); } finally { setBusy(false); }
   };
+  if (hasil) return (
+    <Page title="KK terdaftar" unread={unread}>
+      <KodeAktivasi kode={hasil.kode_aktivasi} noKk={hasil.username} />
+      <button className="btn" onClick={() => go('/kk/' + hasil.id, true)}>Buka data KK</button>
+    </Page>
+  );
   return (
     <Page title="Daftarkan KK & Akun" unread={unread}>
       <form onSubmit={submit}>

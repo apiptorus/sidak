@@ -6,10 +6,10 @@ import { Page } from '../components/Layout.jsx';
 import { Icon, Loading, ErrorBox, Empty, Field, useUi } from '../ui.jsx';
 
 const MENU = {
-  admin: [['Laporan & Statistik', 'chart', '/laporan'], ['Master Jenis Surat', 'tag', '/jenis-surat'], ['Manajemen Akun', 'users', '/akun'], ['Daftar RT', 'map', '/rt'], ['Pengaduan', 'message', '/pengaduan'], ['Mutasi Penduduk', 'swap', '/mutasi'], ['Riwayat Surat', 'history', '/riwayat']],
-  operator: [['Laporan', 'chart', '/laporan'], ['Manajemen Akun', 'users', '/akun'], ['Data KK', 'kk', '/kk'], ['Daftar RT', 'map', '/rt']],
-  rt: [['Daftarkan KK & Akun Warga', 'plus', '/kk/baru'], ['Aktivasi KK', 'kk', '/kk?status=menunggu'], ['Pengaduan', 'message', '/pengaduan'], ['Mutasi Penduduk', 'swap', '/mutasi'], ['Riwayat Surat', 'history', '/riwayat']],
-  rw: [['Daftar RT', 'map', '/rt'], ['Data KK', 'kk', '/kk'], ['Pengaduan', 'message', '/pengaduan'], ['Mutasi Penduduk', 'swap', '/mutasi']],
+  admin: [['Daftarkan KK & Akun Warga', 'plus', '/kk/baru'], ['Laporan & Statistik', 'chart', '/laporan'], ['Master Jenis Surat', 'tag', '/jenis-surat'], ['Manajemen Akun', 'users', '/akun'], ['Daftar RT', 'map', '/rt'], ['Pengaduan', 'message', '/pengaduan'], ['Mutasi Penduduk', 'swap', '/mutasi'], ['Riwayat Surat', 'history', '/riwayat']],
+  operator: [['Proses Surat', 'printer', '/proses'], ['Riwayat Surat', 'history', '/riwayat']],
+  rt: [['Pengesahan Warga', 'check', '/kk?status=menunggu'], ['Pengaduan', 'message', '/pengaduan'], ['Mutasi Penduduk', 'swap', '/mutasi'], ['Riwayat Surat', 'history', '/riwayat']],
+  rw: [['Pengesahan Warga', 'check', '/kk?status=menunggu'], ['Daftar RT', 'map', '/rt'], ['Data KK', 'kk', '/kk'], ['Pengaduan', 'message', '/pengaduan'], ['Mutasi Penduduk', 'swap', '/mutasi']],
   warga: [['Ajukan Surat', 'file', '/surat/baru'], ['Data Keluarga Anda', 'kk', '/kk/saya'], ['Mutasi Penduduk', 'swap', '/mutasi']],
 };
 
@@ -65,7 +65,7 @@ export function Profil({ user, unread }) {
         <Field label="Nomor WhatsApp Anda" hint="Dipakai warga untuk menghubungi Anda lewat tombol WhatsApp"><input className="input" inputMode="tel" placeholder="081234567890" value={wa} onChange={(e) => setWa(e.target.value)} /></Field>
         <button className="btn">Simpan nomor</button>
       </form>}
-      {user.role !== 'warga' && <form className="card" onSubmit={simpan} style={{ marginTop: 12 }}>
+      {<form className="card" onSubmit={simpan} style={{ marginTop: 12 }}>
         <b style={{ display: 'block', marginBottom: 12 }}>Ganti password</b>
         {err && <div className="err">{err}</div>}
         <Field label="Password lama"><input className="input" type="password" value={f.password_lama} onChange={(e) => setF({ ...f, password_lama: e.target.value })} required /></Field>
@@ -88,10 +88,10 @@ export function Bantuan({ unread }) {
         </ol>
         <hr className="sep" />
         <b>Lupa password?</b>
-        <p style={{ color: '#475569' }}>Warga: hubungi Ketua RT. RT/RW: hubungi Operator Desa Kragilan.</p>
+        <p style={{ color: '#475569' }}>Warga: minta kode aktivasi baru ke Admin Desa. RT/RW: hubungi Admin Desa Kragilan.</p>
         <hr className="sep" />
         <b>Belum punya akun?</b>
-        <p style={{ color: '#475569', marginBottom: 0 }}>Akun warga didaftarkan oleh Ketua RT setempat menggunakan Nomor KK.</p>
+        <p style={{ color: '#475569', marginBottom: 0 }}>Daftar mandiri dari halaman masuk warga, atau minta didaftarkan Admin Desa.</p>
       </div>
     </Page>
   );

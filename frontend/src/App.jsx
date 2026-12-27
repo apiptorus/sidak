@@ -19,7 +19,7 @@ import DaftarRT from './pages/DaftarRT.jsx';
 import { Lainnya, Profil, Bantuan, Notifikasi } from './pages/Lainnya.jsx';
 
 const ALL = null;
-const STAF = ['admin', 'operator', 'rt', 'rw'];
+const STAF = ['admin', 'rt', 'rw'];
 const ROUTES = [
   ['/', Beranda, ALL],
   ['/surat', SuratList, ['admin', 'operator', 'rt', 'rw', 'warga']],
@@ -28,15 +28,15 @@ const ROUTES = [
   ['/riwayat', (p) => <SuratList {...p} mode="riwayat" />, ALL],
   ['/proses', Proses, ['operator', 'admin']],
   ['/penduduk', Penduduk, STAF],
-  ['/kk', KKList, ['admin', 'operator', 'rt', 'rw']],
-  ['/kk/baru', KKBaru, ['admin', 'rt']],
-  ['/kk/:id', KKDetail, ALL],
-  ['/pengaduan', Pengaduan, ALL],
-  ['/mutasi', Mutasi, ALL],
-  ['/laporan', Laporan, ['admin', 'operator']],
-  ['/akun', Akun, ['admin', 'operator']],
+  ['/kk', KKList, STAF],
+  ['/kk/baru', KKBaru, ['admin']],
+  ['/kk/:id', KKDetail, ['admin', 'rt', 'rw', 'warga']],
+  ['/pengaduan', Pengaduan, ['admin', 'rt', 'rw', 'warga']],
+  ['/mutasi', Mutasi, ['admin', 'rt', 'rw', 'warga']],
+  ['/laporan', Laporan, ['admin']],
+  ['/akun', Akun, ['admin']],
   ['/jenis-surat', JenisSurat, ['admin']],
-  ['/rt', DaftarRT, ['admin', 'operator', 'rw']],
+  ['/rt', DaftarRT, ['admin', 'rw']],
   ['/lainnya', Lainnya, ALL],
   ['/profil', Profil, ALL],
   ['/bantuan', Bantuan, ALL],

@@ -62,21 +62,23 @@ Urutan mengisi data: Admin daftarkan KK (Data KK → Daftarkan KK) → tambah Ma
 | Operator | `operator` | `operator123` |
 | RW 01 / RW 02 | `rw01` / `rw02` | `rw123` |
 | RT 01 & 02 (RW 01) / RT 03 (RW 02) | `rt01` / `rt02` / `rt03` | `rt123` |
-| Warga | tombol **Masuk sebagai Warga** → Nomor KK (lihat Data KK sebagai RT/Admin, mis. `3604010101010001`) | *(tanpa password)* |
+| Warga | tombol **Masuk sebagai Warga** → Nomor KK (lihat Data KK sebagai Admin, mis. `3604010101010001`) | `warga123` (aktivasi: KK ke-3, kode `DEMO2345`) |
 
-Satu KK sengaja berstatus *menunggu aktivasi* (RT 01) untuk mencoba fitur **Aktivasi KK**.
+Satu KK sengaja berstatus *menunggu* (RT 01); Admin dapat mengaktifkannya di Data KK.
 **Hapus/ganti semua akun contoh sebelum dipakai sungguhan.**
 
 ## Aturan yang diterapkan
 
-- **Warga tidak bisa mendaftar sendiri.** RT mendaftarkan KK + anggota + akun (menu *Data KK → Daftarkan KK*). Login warga = Nomor KK + password.
+- **Dua cara menambah warga.** Admin mendaftarkan KK + anggota + akun (menu *Data KK → Daftarkan KK*). Login warga = Nomor KK + password (bcrypt). Warga juga bisa **daftar mandiri** (disahkan RT/RW). Akun yang didaftarkan petugas harus **diaktivasi** warga memakai kode aktivasi.
+- **Hak RT:** hanya melihat data wilayahnya, memvalidasi surat, dan mengesahkan pendaftar mandiri. Tambah/ubah/hapus data penduduk dan penetapan RT/RW khusus Admin.
+- **Hak Operator:** hanya melihat dan mencetak surat yang sudah divalidasi RT dan disetujui RW.
 - **Isolasi data** (di backend, `src/scope.js`, bukan hanya tampilan):
-  warga hanya data keluarganya; RT hanya RT-nya (tidak bisa melihat RT lain); RW melihat semua RT di bawah RW-nya, bukan RW lain; Admin & Operator semua.
+  warga hanya data keluarganya; RT hanya RT-nya (tidak bisa melihat RT lain); RW melihat semua RT di bawah RW-nya, bukan RW lain; Admin semua.
 - **Alur surat:** Warga → RT (validasi/tolak) → RW (setujui/tolak) → Operator/Admin (cari kode, input jumlah, cetak PDF) → Dicetak.
   Status: Diajukan, Divalidasi RT, Disetujui RW, Dicetak, **Ditolak RT**, **Ditolak RW** (dengan catatan).
 - Kode surat otomatis `SRT/YYMMDD/XXX`. Cetak = satu transaksi (atomic) + PDF surat resmi (jumlah lembar sesuai input).
 - Password di-hash **bcrypt**; semua query memakai parameter (anti SQL Injection); sesi berakhir otomatis **30 menit** tanpa aktivitas.
-- Laporan (Admin & Operator): filter tanggal, kategori, periode (radio), status (radio) → KPI, grafik, tabel berubah langsung. **Ekspor PDF & Excel hanya Admin.**
+- Laporan (Admin): filter tanggal, kategori, periode (radio), status (radio) → KPI, grafik, tabel berubah langsung. **Ekspor PDF & Excel hanya Admin.**
 - Foto KTP/KK tersimpan di `backend/uploads/` (hanya bisa dibuka pemilik, RT/RW wilayahnya, Operator, Admin).
 - Tidak ada: QR Code, kasir/POS, iuran/pembayaran, UMKM, kegiatan desa, cetak online.
 
@@ -85,7 +87,7 @@ Satu KK sengaja berstatus *menunggu aktivasi* (RT 01) untuk mencoba fitur **Akti
 - Cetak PDF sesuai template desa (kop + logo): `backend/src/surat/render.js` (dipanggil `suratPdf` di `backend/src/pdf.js`)
 - Form pengajuan warga otomatis menampilkan kolom khusus tiap surat; biodata pemohon (nama, NIK, TTL, alamat) diambil dari data penduduk.
   Isian disimpan di kolom `pengajuan_surat.data_surat` (JSON) dan tampil di Detail Surat untuk RT/RW/Operator.
-- Database baru: `npm run db:setup` / `npm run db:demo` sudah memasang 21 jenis surat.
+- Database baru: `npm run db:setup` / `npm run db:demo` sudah memasang 29 jenis surat.
 - **Database yang sudah berisi data:** jalankan `npm run surat:update` di folder backend (menambah kolom, memasang 21 jenis surat,
   menghapus 6 jenis lama SKD/SKTM/SKU/SKCK/SKL/SKM bila belum pernah dipakai).
 - Surat dari Template dok 2 ditandatangani "An. Kepala Desa": isi `PEJABAT_JABATAN`, `PEJABAT_NAMA`, `PEJABAT_NRPD` di `backend/.env`.
@@ -107,6 +109,8 @@ menu ⋮ → **Instal aplikasi / Tambahkan ke layar utama**. Ikon SIDAK muncul d
 (File pendukung: `frontend/public/manifest.webmanifest`, `sw.js`, `icon-*.png`.) Di iPhone: Safari → Bagikan → Tambahkan ke Layar Utama.
 
 ## Jadi APK Android (Capacitor)
+**Cara mudah (GitHub):** unggah proyek ke repositori GitHub (termasuk folder `.github`), buka tab **Actions → Build APK → Run workflow**, lalu unduh `sidak-apk` setelah selesai.
+Server harus sudah memakai kode terbaru. Atau build manual:
 ```bash
 cd frontend
 npm i @capacitor/core @capacitor/cli @capacitor/android
@@ -125,5 +129,5 @@ Isi `frontend/.env.production` dengan `VITE_API_URL=https://alamat-server-anda` 
 
 - Form **Ajukan Surat** menampilkan alamat dari data KK (read-only). Jika alamat kosong, tombol kirim dinonaktifkan dan warga diminta menghubungi RT.
 - Tombol **WhatsApp** (tautan `wa.me`, tanpa API/biaya): petugas (RT/RW/Operator/Admin) mendapat "Kirim Pengingat via WhatsApp" dengan pesan sesuai status surat; warga mendapat "Hubungi RT via WhatsApp".
-- Nomor WA warga disimpan per KK (diisi RT saat Daftarkan KK atau lewat tombol "No. WA" di Data KK). Nomor WA petugas diisi admin di Manajemen Akun atau sendiri di Lainnya → Profil.
+- Nomor WA warga disimpan per KK (diisi Admin saat Daftarkan KK atau lewat tombol "No. WA" di Data KK). Nomor WA petugas diisi admin di Manajemen Akun atau sendiri di Lainnya → Profil.
 - **Database yang sudah berisi data** harus dimigrasi sekali (tidak menghapus data): `cd backend && npm run db:migrate-wa`. Database baru (`db:setup`) sudah otomatis memuat kolomnya.

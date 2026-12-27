@@ -18,7 +18,7 @@ export default function Penduduk({ user, unread }) {
         <Field><select className="input" value={rt} onChange={(e) => setRt(e.target.value)}>
           <option value="">Semua RT</option>{rts.data.map((r) => <option key={r.id} value={r.no_rt}>RT {r.no_rt} / RW {r.no_rw}</option>)}
         </select></Field>)}
-      {['rt', 'admin'].includes(user.role) && <button className="btn" style={{ marginBottom: 14 }} onClick={() => go('/kk/baru')}><Icon name="plus" size={18} /> Daftarkan KK &amp; Akun Warga</button>}
+      {user.role === 'admin' && <button className="btn" style={{ marginBottom: 14 }} onClick={() => go('/kk/baru')}><Icon name="plus" size={18} /> Daftarkan KK &amp; Akun Warga</button>}
       <ErrorBox error={error} onRetry={reload} />
       {loading && !data ? <Loading /> : data && data.length === 0
         ? <div className="card"><Empty icon="users" title="Tidak ada data" text="Data penduduk tidak ditemukan" /></div>

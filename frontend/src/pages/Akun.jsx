@@ -76,7 +76,7 @@ export default function Akun({ user, unread }) {
   };
   return (
     <Page title="Manajemen Akun" unread={unread}>
-      <button className="btn" style={{ marginBottom: 14 }} onClick={() => setForm({ username: '', password: '', nama_lengkap: '', role: 'rt', no_rt_binaan: '', no_rw_binaan: '', no_wa: '' })}><Icon name="plus" size={18} /> Tambah Akun Petugas</button>
+      {user.role === 'admin' && <button className="btn" style={{ marginBottom: 14 }} onClick={() => setForm({ username: '', password: '', nama_lengkap: '', role: 'rt', no_rt_binaan: '', no_rw_binaan: '', no_wa: '' })}><Icon name="plus" size={18} /> Tambah Akun Petugas</button>}
       {user.role === 'admin' && <button className="btn ghost" style={{ marginBottom: 14 }} onClick={() => setPromosi(true)}><Icon name="users" size={18} /> Jadikan Warga RT / RW</button>}
       <SearchBox value={q} onChange={setQ} placeholder="Cari username atau nama" />
       <Chips value={role} onChange={setRole} options={[{ value: '', label: 'Semua' }, ...Object.entries(ROLE).map(([value, label]) => ({ value, label }))]} />
@@ -88,8 +88,8 @@ export default function Akun({ user, unread }) {
             <div className="s"><span className="mono">{u.username}</span> · {ROLE[u.role]}{u.no_rt_binaan ? ` · RT ${u.no_rt_binaan}` : ''}{u.no_rw_binaan ? ` / RW ${u.no_rw_binaan}` : ''}{u.warga_id ? ' · dari data warga' : ''}</div>
             <div className="btnRow">
               {user.role === 'admin' && u.role !== 'warga' && <button className="btn ghost sm" onClick={() => setForm({ id: u.id, username: u.username, nama_lengkap: u.nama_lengkap, role: u.role, no_rt_binaan: u.no_rt_binaan || '', no_rw_binaan: u.no_rw_binaan || '', no_wa: u.no_wa ? '0' + u.no_wa.replace(/^62/, '') : '' })}><Icon name="edit" size={15} /> Ubah</button>}
-              <button className="btn ghost sm" onClick={() => reset(u)}><Icon name="key" size={15} /> Reset password</button>
-              {u.id !== user.id && <button className={'btn sm ' + (u.status_akun === 'aktif' ? 'danger' : 'green')} onClick={() => toggle(u)}>{u.status_akun === 'aktif' ? 'Nonaktifkan' : 'Aktifkan'}</button>}
+              {u.role !== 'warga' && (user.role === 'admin' || ['rt', 'rw'].includes(u.role)) && <button className="btn ghost sm" onClick={() => reset(u)}><Icon name="key" size={15} /> Reset password</button>}
+              {user.role === 'admin' && u.id !== user.id && <button className={'btn sm ' + (u.status_akun === 'aktif' ? 'danger' : 'green')} onClick={() => toggle(u)}>{u.status_akun === 'aktif' ? 'Nonaktifkan' : 'Aktifkan'}</button>}
             </div>
           </div>))}
       {promosi && <JadikanRtRw onClose={() => setPromosi(false)} onDone={() => { setPromosi(false); reload(); }} />}

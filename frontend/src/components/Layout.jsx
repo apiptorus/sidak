@@ -5,7 +5,7 @@ import { back, go } from '../router.js';
 // Tab bawah per role (mengikuti desain Figma)
 export const TABS = {
   admin: [['Beranda', 'home', '/'], ['Penduduk', 'users', '/penduduk'], ['Data KK', 'kk', '/kk'], ['Surat', 'file', '/surat'], ['Lainnya', 'grid', '/lainnya']],
-  operator: [['Beranda', 'home', '/'], ['Surat', 'file', '/proses'], ['Penduduk', 'users', '/penduduk'], ['Riwayat', 'history', '/riwayat'], ['Lainnya', 'grid', '/lainnya']],
+  operator: [['Beranda', 'home', '/'], ['Surat', 'file', '/proses'], ['Riwayat', 'history', '/riwayat'], ['Lainnya', 'grid', '/lainnya']],
   rt: [['Beranda', 'home', '/'], ['Penduduk', 'users', '/penduduk'], ['Data KK', 'kk', '/kk'], ['Surat', 'file', '/surat'], ['Lainnya', 'grid', '/lainnya']],
   rw: [['Beranda', 'home', '/'], ['Surat', 'file', '/surat'], ['Penduduk', 'users', '/penduduk'], ['Riwayat', 'history', '/riwayat'], ['Lainnya', 'grid', '/lainnya']],
   warga: [['Beranda', 'home', '/'], ['Surat', 'file', '/surat'], ['Pengaduan', 'message', '/pengaduan'], ['Riwayat', 'history', '/riwayat'], ['Lainnya', 'grid', '/lainnya']],
