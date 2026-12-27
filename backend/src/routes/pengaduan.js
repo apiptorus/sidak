@@ -1,10 +1,9 @@
 const router = require('express').Router();
-const fs = require('fs');
 const path = require('path');
 const db = require('../db');
 const { allow } = require('../auth');
 const { wilayah } = require('../scope');
-const { upload, removeFiles, filePath } = require('../upload');
+const { upload, removeFiles, sendStored } = require('../upload');
 const { notify, rtOf, wargaOfKk } = require('../notify');
 const { wrap, HttpError, str, nowStr } = require('../util');
 

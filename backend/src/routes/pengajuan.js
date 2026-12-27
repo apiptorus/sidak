@@ -1,9 +1,8 @@
 const router = require('express').Router();
-const fs = require('fs');
 const db = require('../db');
 const { allow } = require('../auth');
 const { wilayah } = require('../scope');
-const { upload, removeFiles, sendStored } = require('../upload');
+const { upload, removeFiles, removeNames, sendStored } = require('../upload');
 const { notify, rtOf, rwOf, byRole, wargaOfKk } = require('../notify');
 const { suratPdf } = require('../pdf');
 const { periksaIsian, daftarIsian } = require('../surat');
@@ -19,9 +18,12 @@ const BASE = `SELECT p.*, js.nama_surat, js.kode_surat, js.kategori, js.syarat_d
   JOIN jenis_surat js ON js.id = p.jenis_surat_id
   WHERE 1=1`;
 
+// Operator hanya melihat surat yang sudah lolos validasi (siap cetak / sudah dicetak).
+const khususOperator = (user) => (user.role === 'operator' ? " AND p.status IN ('disetujui_rw','dicetak')" : '');
+
 async function getOne(user, id) {
   const w = wilayah(user, 'k');
-  const r = await db.query(`${BASE}${w.sql} AND p.id = ?`, [...w.params, id]);
+  const r = await db.query(`${BASE}${w.sql}${khususOperator(user)} AND p.id = ?`, [...w.params, id]);
   if (!r[0]) throw new HttpError(404, 'Pengajuan tidak ditemukan.');
   return r[0];
 }
@@ -30,7 +32,7 @@ async function getOne(user, id) {
 router.get('/', wrap(async (req, res) => {
   const w = wilayah(req.user, 'k');
   const p = [...w.params];
-  let sql = BASE + w.sql;
+  let sql = BASE + w.sql + khususOperator(req.user);
   const q = str(req.query.q);
   if (q) { sql += ' AND (p.kode_pengajuan LIKE ? OR wp.nama LIKE ? OR wp.nik LIKE ?)'; p.push(`%${q}%`, `%${q}%`, `%${q}%`); }
   const st = str(req.query.status).split(',').filter(Boolean);
@@ -45,8 +47,8 @@ router.get('/', wrap(async (req, res) => {
 
 // Cari surat berdasarkan kode (FR-TRX-01) - Admin/Operator
 router.get('/kode/:kode', allow('operator', 'admin'), wrap(async (req, res) => {
-  const r = await db.query(`${BASE} AND UPPER(p.kode_pengajuan) = UPPER(?)`, [str(req.params.kode)]);
-  if (!r[0]) throw new HttpError(404, 'Kode surat tidak ditemukan.');
+  const r = await db.query(`${BASE}${khususOperator(req.user)} AND UPPER(p.kode_pengajuan) = UPPER(?)`, [str(req.params.kode)]);
+  if (!r[0]) throw new HttpError(404, 'Kode surat tidak ditemukan atau belum selesai divalidasi.');
   res.json(r[0]);
 }));
 
@@ -111,7 +113,7 @@ router.delete('/:id', allow('warga'), wrap(async (req, res) => {
     await t.run('DELETE FROM lampiran_dokumen WHERE pengajuan_id=?', [p.id]);
     await t.run('DELETE FROM pengajuan_surat WHERE id=?', [p.id]);
   });
-  files.forEach((f) => fs.unlink(filePath(f.file_path), () => {}));
+  await removeNames(files.map((f) => f.file_path));
   res.json({ ok: true });
 }));
 

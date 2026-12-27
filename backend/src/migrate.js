@@ -15,6 +15,19 @@ async function jalankan() {
       catch (e) { if (!(await ada(t, 'no_wa'))) throw e; } // lolos jika instans lain sudah menambahkannya
     }
   }
+  // Kolom untuk aktivasi akun & daftar mandiri.
+  const kolom = [
+    ['kartu_keluarga', 'daftar_mandiri', 'TINYINT NOT NULL DEFAULT 0'],
+    ['users', 'kode_aktivasi', 'VARCHAR(255) NULL'],
+    ['users', 'perlu_aktivasi', 'TINYINT NOT NULL DEFAULT 0'],
+  ];
+  for (const [t, k, tipe] of kolom) {
+    if (await ada(t, k)) continue;
+    try { await db.run(`ALTER TABLE ${t} ADD COLUMN ${k} ${tipe}`); console.log(`Migrasi: ${t}.${k} ditambahkan.`); }
+    catch (e) { if (!(await ada(t, k))) throw e; continue; }
+    // Akun warga lama belum punya password sendiri -> wajib aktivasi dulu.
+    if (k === 'perlu_aktivasi') await db.run("UPDATE users SET perlu_aktivasi = 1 WHERE role = 'warga'");
+  }
 }
 
 let janji = null;

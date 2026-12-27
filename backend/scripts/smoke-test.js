@@ -28,8 +28,7 @@ async function call(method, url, { token, body } = {}) {
   return { status: r.status, data, headers: r.headers };
 }
 const login = async (username, password) => (await call('POST', '/api/auth/login', { body: { username, password } })).data.token;
-// Warga login hanya dengan Nomor KK (tanpa password)
-const loginWarga = async (no_kk) => (await call('POST', '/api/auth/login', { body: { mode: 'warga', no_kk } })).data.token;
+const loginWarga = async (no_kk, password = 'warga123') => (await call('POST', '/api/auth/login', { body: { mode: 'warga', no_kk, password } })).data.token;
 const fakeImg = (name) => ({ name, type: 'image/png', b64: Buffer.from('fakepng').toString('base64') });
 
 (async () => {
@@ -49,13 +48,13 @@ const fakeImg = (name) => ({ name, type: 'image/png', b64: Buffer.from('fakepng'
   const kkRows = await db.query("SELECT u.no_kk FROM users u WHERE u.role='warga' ORDER BY u.id");
   const kkA = kkRows[0].no_kk, kkB = kkRows[4].no_kk; // A di RT01/RW01, B di RT02/RW01
   T.wA = await loginWarga(kkA); T.wB = await loginWarga(kkB);
-  ok(!!T.wA && !!T.wB, 'login warga via Nomor KK');
+  ok(!!T.wA && !!T.wB, 'login warga via Nomor KK + password');
   r = await call('POST', '/api/auth/login', { body: { mode: 'warga', no_kk: 'admin' } });
   ok(r.status === 401, 'akun staf tidak bisa login lewat mode warga');
   r = await call('POST', '/api/auth/login', { body: { username: kkA, password: 'warga123' } });
   ok(r.status === 401, 'warga tidak bisa login lewat form username staf');
   const inactive = (await db.query("SELECT no_kk FROM users WHERE role='warga' AND status_akun='nonaktif'"))[0].no_kk;
-  r = await call('POST', '/api/auth/login', { body: { mode: 'warga', no_kk: inactive } });
+  r = await call('POST', '/api/auth/login', { body: { mode: 'warga', no_kk: inactive, password: 'warga123' } });
   ok(r.status === 403, 'KK belum diaktifkan RT tidak bisa login', r.data);
   r = await call('GET', '/api/dashboard');
   ok(r.status === 401, 'tanpa token ditolak');
@@ -112,29 +111,42 @@ const fakeImg = (name) => ({ name, type: 'image/png', b64: Buffer.from('fakepng'
   r = await call('GET', '/api/laporan', { token: T.wA });
   ok(r.status === 403, 'warga tidak boleh buka laporan');
 
-  console.log('4. RT mendaftarkan KK + akun warga (warga tidak bisa daftar sendiri)');
+  console.log('4. Admin mendaftarkan KK + akun warga (warga aktivasi dengan kode)');
   r = await call('POST', '/api/kk', { token: T.wA, body: { no_kk: '1111111111111111' } });
   ok(r.status === 403, 'warga tidak bisa mendaftar KK');
-  const baru = { no_kk: '3604019999990001', alamat: 'Kp. Baru No. 1', password: 'rahasia1', no_rt: '03', no_rw: '09',
+  const baru = { no_kk: '3604019999990001', alamat: 'Kp. Baru No. 1', no_rt: '1', no_rw: '1',
     anggota: [{ nik: '3604019999990101', nama: 'Warga Baru', hubungan_keluarga: 'Kepala Keluarga', tempat_lahir: 'Serang', tanggal_lahir: '1990-01-01' }, { nik: '3604019999990102', nama: 'Istri Baru', hubungan_keluarga: 'Istri' }] };
-  r = await call('POST', '/api/kk', { token: T.rt1, body: { ...baru, no_kk: '123' } });
+  r = await call('POST', '/api/kk', { token: T.admin, body: { ...baru, no_kk: '123' } });
   ok(r.status === 400, 'validasi No. KK 16 digit');
   r = await call('POST', '/api/kk', { token: T.rt1, body: baru });
-  ok(r.status === 201, 'RT01 mendaftarkan KK baru', r.data);
+  ok(r.status === 403, 'RT tidak bisa menambah KK');
+  const r2 = await call('POST', '/api/kk', { token: T.admin, body: baru });
+  ok(r2.status === 201 && r2.data.kode_aktivasi, 'Admin mendaftarkan KK baru', r2.data);
   const newKk = (await db.query('SELECT * FROM kartu_keluarga WHERE no_kk=?', [baru.no_kk]))[0];
-  ok(newKk.no_rt === '01' && newKk.no_rw === '01', 'wilayah KK baru otomatis mengikuti RT (bukan input)', newKk);
-  r = await call('POST', '/api/kk', { token: T.rt1, body: baru });
+  ok(newKk.no_rt === '01' && newKk.no_rw === '01', 'wilayah KK baru sesuai isian admin', newKk);
+  r = await call('POST', '/api/kk', { token: T.admin, body: baru });
   ok(r.status === 409, 'No. KK ganda ditolak');
-  T.wN = await loginWarga(baru.no_kk);
-  ok(!!T.wN, 'warga baru langsung bisa login');
+  const kodeAkt = r2.data.kode_aktivasi;
+  r = await call('POST', '/api/auth/login', { body: { mode: 'warga', no_kk: baru.no_kk } });
+  ok(r.status === 403, 'sebelum aktivasi tidak bisa login');
+  r = await call('POST', '/api/auth/aktivasi', { body: { no_kk: baru.no_kk, kode: 'SALAH123', password: 'rahasia1' } });
+  ok(r.status === 400, 'kode aktivasi salah ditolak');
+  r = await call('POST', '/api/auth/aktivasi', { body: { no_kk: baru.no_kk, kode: kodeAkt.toLowerCase(), password: 'rahasia1' } });
+  ok(r.status === 200, 'aktivasi membuat password', r.data);
+  r = await call('POST', '/api/auth/aktivasi', { body: { no_kk: baru.no_kk, kode: kodeAkt, password: 'lainlagi' } });
+  ok(r.status === 400, 'kode hanya sekali pakai');
+  T.wN = await loginWarga(baru.no_kk, 'rahasia1');
+  ok(!!T.wN, 'warga baru login setelah aktivasi');
+  const [akunN] = await db.query('SELECT password FROM users WHERE no_kk=?', [baru.no_kk]);
+  ok(akunN.password.startsWith('$2') && !akunN.password.includes('rahasia1'), 'password warga di-hash bcrypt');
   r = await call('GET', '/api/kk', { token: T.rt2 });
   ok(!r.data.some((k) => k.no_kk === baru.no_kk), 'RT02 tidak melihat KK baru milik RT01');
-  r = await call('PUT', `/api/kk/${newKk.id}/status`, { token: T.rt2, body: { status_aktivasi: 'nonaktif' } });
-  ok(r.status === 404, 'RT02 tidak bisa menonaktifkan KK RT01');
-  r = await call('PUT', `/api/kk/${(await db.query("SELECT id FROM kartu_keluarga WHERE status_aktivasi='menunggu'"))[0].id}/status`, { token: T.rt1, body: { status_aktivasi: 'aktif' } });
-  ok(r.status === 200, 'RT01 mengaktifkan KK yang menunggu (Aktivasi KK)');
-  r = await call('POST', '/api/auth/login', { body: { mode: 'warga', no_kk: inactive } });
-  ok(r.status === 200, 'akun yang diaktifkan RT bisa login');
+  r = await call('PUT', `/api/kk/${newKk.id}/status`, { token: T.rt1, body: { status_aktivasi: 'nonaktif' } });
+  ok(r.status === 403, 'RT tidak bisa mengubah status KK');
+  r = await call('PUT', `/api/kk/${(await db.query("SELECT id FROM kartu_keluarga WHERE status_aktivasi='menunggu'"))[0].id}/status`, { token: T.admin, body: { status_aktivasi: 'aktif' } });
+  ok(r.status === 200, 'Admin mengaktifkan KK yang menunggu');
+  r = await call('POST', '/api/auth/login', { body: { mode: 'warga', no_kk: inactive, password: 'warga123' } });
+  ok(r.status === 200, 'akun yang diaktifkan Admin bisa login');
 
   console.log('5. Alur surat: Warga -> RT -> RW -> Operator');
   const wargaIdN = (await db.query('SELECT id FROM warga_profil WHERE nik=?', ['3604019999990101']))[0].id;
@@ -177,7 +189,7 @@ const fakeImg = (name) => ({ name, type: 'image/png', b64: Buffer.from('fakepng'
   r = await call('POST', `/api/pengajuan/${pid}/validasi-rt`, { token: T.rt2, body: { aksi: 'setuju' } });
   ok(r.status === 404, 'RT02 tidak bisa memvalidasi surat RT01');
   r = await call('POST', `/api/pengajuan/${pid}/cetak`, { token: T.op, body: { jumlah: 1 } });
-  ok(r.status === 409, 'Operator tidak bisa cetak sebelum disetujui RW');
+  ok(r.status === 404, 'Operator tidak bisa cetak sebelum disetujui RW');
   r = await call('POST', `/api/pengajuan/${pid}/validasi-rt`, { token: T.rt1, body: { aksi: 'setuju' } });
   ok(r.status === 200 && r.data.status === 'divalidasi_rt', 'RT01 validasi');
   r = await call('POST', `/api/pengajuan/${pid}/approve-rw`, { token: T.rw2, body: { aksi: 'setuju' } });
@@ -281,40 +293,98 @@ const fakeImg = (name) => ({ name, type: 'image/png', b64: Buffer.from('fakepng'
   ok(r.status === 200, 'admin hapus jenis surat');
   r = await call('DELETE', `/api/jenis-surat/${jenis}`, { token: T.admin });
   ok(r.status === 409, 'jenis surat yang dipakai tidak bisa dihapus');
-  r = await call('POST', '/api/users', { token: T.op, body: { username: 'rt04', password: 'rt12345', nama_lengkap: 'Ketua RT 04', role: 'rt', no_rt_binaan: '4', no_rw_binaan: '1' } });
-  ok(r.status === 201, 'operator membuat akun RT');
+  r = await call('POST', '/api/users', { token: T.admin, body: { username: 'rt04', password: 'rt12345', nama_lengkap: 'Ketua RT 04', role: 'rt', no_rt_binaan: '4', no_rw_binaan: '1' } });
+  ok(r.status === 201, 'admin membuat akun RT');
   const t4 = await login('rt04', 'rt12345');
   r = await call('GET', '/api/kk', { token: t4 });
   ok(r.status === 200 && r.data.length === 0, 'RT04 baru: wilayahnya kosong (tidak melihat RT lain)');
-  r = await call('POST', '/api/users', { token: T.op, body: { username: 'warga9', password: 'abcdef', nama_lengkap: 'X', role: 'warga' } });
+  r = await call('POST', '/api/users', { token: T.admin, body: { username: 'warga9', password: 'abcdef', nama_lengkap: 'X', role: 'warga' } });
   ok(r.status === 400, 'akun warga tidak dibuat lewat manajemen akun');
   const rt4Id = (await db.query("SELECT id FROM users WHERE username='rt04'"))[0].id;
   r = await call('PUT', `/api/users/${rt4Id}/status`, { token: T.op, body: { status_akun: 'nonaktif' } });
-  ok(r.status === 200, 'operator menonaktifkan akun');
+  ok(r.status === 403, 'operator tidak bisa menonaktifkan RT');
+  r = await call('PUT', `/api/users/${rt4Id}/status`, { token: T.admin, body: { status_akun: 'nonaktif' } });
+  ok(r.status === 200, 'admin menonaktifkan akun');
   r = await call('GET', '/api/dashboard', { token: t4 });
   ok(r.status === 401, 'akun nonaktif langsung ditolak walau token masih ada');
   r = await call('POST', `/api/users/${rt4Id}/reset-password`, { token: T.op, body: { password: 'baru1234' } });
-  ok(r.status === 200, 'operator reset password');
-  r = await call('POST', '/api/auth/ganti-password', { token: T.wN, body: { password_lama: 'x', password_baru: 'baru1234' } });
-  ok(r.status === 403, 'akun warga tidak memakai password (ganti password ditolak)');
+  ok(r.status === 403, 'operator tidak bisa reset password');
+  r = await call('POST', `/api/users/${rt4Id}/reset-password`, { token: T.admin, body: { password: 'baru1234' } });
+  ok(r.status === 200, 'admin reset password');
+  r = await call('POST', '/api/auth/ganti-password', { token: T.wN, body: { password_lama: 'rahasia1', password_baru: 'baru1234' } });
+  ok(r.status === 200 && !!(await loginWarga(baru.no_kk, 'baru1234')), 'warga bisa ganti password');
+  const adminId = (await db.query("SELECT id FROM users WHERE username='admin'"))[0].id;
+  for (const [m, u, body] of [['POST', `/api/users/${adminId}/reset-password`, { password: 'curi1234' }], ['PUT', `/api/users/${adminId}/status`, { status_akun: 'nonaktif' }], ['POST', '/api/users', { username: 'adm2', password: 'curi1234', nama_lengkap: 'x', role: 'admin' }]]) {
+    r = await call(m, u, { token: T.op, body });
+    ok(r.status === 403, `operator ditolak: ${m} ${u}`);
+  }
+  r = await call('POST', `/api/kk/${newKk.id}/kode-aktivasi`, { token: T.rt1 });
+  ok(r.status === 403, 'RT tidak bisa membuat kode aktivasi');
+  r = await call('POST', `/api/kk/${newKk.id}/kode-aktivasi`, { token: T.admin });
+  ok(r.status === 200 && !(await loginWarga(baru.no_kk, 'baru1234')), 'kode baru membatalkan password lama');
+  r = await call('GET', '/api/dashboard', { token: T.wN });
+  ok(r.status === 401, 'sesi lama ikut berakhir');
   r = await call('POST', '/api/auth/login', { body: { mode: 'warga', no_kk: '0000000000000000' } });
   ok(r.status === 401, 'Nomor KK yang tidak terdaftar ditolak');
   const pw = (await db.query("SELECT password FROM users WHERE username='admin'"))[0].password;
   ok(pw !== 'admin123' && pw.length > 20, 'password tersimpan ter-hash');
-  r = await call('POST', '/api/penduduk', { token: T.rt1, body: { kk_id: newKk.id, nik: '3604019999990103', nama: 'Anak Baru', hubungan_keluarga: 'Anak' } });
-  ok(r.status === 201, 'RT tambah anggota KK');
+  r = await call('POST', '/api/penduduk', { token: T.admin, body: { kk_id: newKk.id, nik: '3604019999990103', nama: 'Anak Baru', hubungan_keluarga: 'Anak' } });
+  ok(r.status === 201, 'admin tambah anggota KK');
+  for (const m of ['PUT', 'DELETE']) {
+    r = await call(m, `/api/penduduk/${wargaIdN}`, { token: T.rt1, body: { nama: 'x', nik: '3604019999990101' } });
+    ok(r.status === 403, `RT tidak bisa ${m} penduduk`);
+  }
   r = await call('POST', '/api/penduduk', { token: T.rt2, body: { kk_id: newKk.id, nik: '3604019999990104', nama: 'Intruder' } });
-  ok(r.status === 404, 'RT02 tidak bisa tambah anggota ke KK RT01');
+  ok(r.status === 403, 'RT tidak bisa tambah anggota');
+
+  console.log('9b. Daftar mandiri -> disahkan RT/RW');
+  const mandiri = (n) => ({ no_kk: `360401888888000${n}`, alamat: 'Kp. Mandiri', no_rt: '1', no_rw: '1', password: 'mandiri1', anggota: [{ nik: `360401888888010${n}`, nama: `Mandiri ${n}` }] });
+  r = await call('POST', '/api/auth/daftar', { body: { ...mandiri(1), no_rt: '77' , no_rw: '77' } });
+  ok(r.status === 400, 'wilayah yang tidak ada ditolak');
+  r = await call('POST', '/api/auth/daftar', { body: { ...mandiri(1), password: '123' } });
+  ok(r.status === 400, 'password pendek ditolak');
+  for (const n of [1, 2]) { r = await call('POST', '/api/auth/daftar', { body: mandiri(n) }); ok(r.status === 201, `daftar mandiri ${n}`, r.data); }
+  const masuk = (n) => call('POST', '/api/auth/login', { body: { mode: 'warga', no_kk: mandiri(n).no_kk, password: 'mandiri1' } });
+  r = await masuk(1);
+  ok(r.status === 403 && /pengesahan/.test(r.data.message), 'belum disahkan -> belum bisa login', r.data);
+  const idKk = async (n) => (await db.query('SELECT id FROM kartu_keluarga WHERE no_kk=?', [mandiri(n).no_kk]))[0]?.id;
+  const k1 = await idKk(1), k2 = await idKk(2);
+  r = await call('POST', `/api/kk/${k1}/pengesahan`, { token: T.rt2, body: { aksi: 'setuju' } });
+  ok(r.status === 404, 'RT lain tidak bisa mengesahkan');
+  r = await call('POST', `/api/kk/${k1}/pengesahan`, { token: T.rw2, body: { aksi: 'setuju' } });
+  ok(r.status === 404, 'RW lain tidak bisa mengesahkan');
+  r = await call('POST', `/api/kk/${k1}/pengesahan`, { token: T.wA, body: { aksi: 'setuju' } });
+  ok(r.status === 403, 'warga tidak bisa mengesahkan');
+  r = await call('POST', `/api/kk/${k1}/pengesahan`, { token: T.rw1, body: { aksi: 'setuju' } });
+  ok(r.status === 200 && (await masuk(1)).status === 200, 'RW mengesahkan -> bisa login');
+  r = await call('POST', `/api/kk/${k2}/pengesahan`, { token: T.rt1, body: { aksi: 'tolak' } });
+  ok(r.status === 200 && !(await idKk(2)), 'RT menolak -> data dihapus');
+
+  console.log('9c. Perbaikan bug foto pengaduan');
+  r = await call('POST', '/api/pengaduan', { token: T.wA, body: { judul: 'a', isi: 'b', __files: { foto: fakeImg('a.png') } } });
+  r = await call('GET', `/api/pengaduan/${r.data.id}/foto`, { token: T.wA });
+  ok(r.status === 200, 'foto pengaduan bisa dibuka');
+
+  console.log('9d. Operator hanya cetak surat');
+  for (const u of ['/api/kk', '/api/penduduk', '/api/pengaduan', '/api/mutasi', '/api/users', '/api/rt', '/api/laporan']) {
+    r = await call('GET', u, { token: T.op });
+    ok(r.status === 403, `operator ditolak: ${u}`);
+  }
+  r = await call('GET', '/api/pengajuan', { token: T.op });
+  ok(r.status === 200 && r.data.length > 0 && r.data.every((x) => ['disetujui_rw', 'dicetak'].includes(x.status)), 'operator hanya melihat surat siap cetak / dicetak');
+  const [belum] = await db.query("SELECT id, kode_pengajuan FROM pengajuan_surat WHERE status='divalidasi_rt' LIMIT 1");
+  r = await call('GET', `/api/pengajuan/${belum.id}`, { token: T.op });
+  ok(r.status === 404, 'operator tidak bisa membuka surat yang belum disetujui');
 
   console.log('10. Laporan & ekspor');
   r = await call('GET', '/api/laporan?periode=harian', { token: T.admin });
   ok(r.status === 200 && r.data.kpi.total > 0 && r.data.series.length > 0 && r.data.rows.length > 0, 'laporan admin berisi data nyata', r.data.kpi);
   const total = r.data.kpi.total;
-  r = await call('GET', '/api/laporan?status=selesai', { token: T.op });
+  r = await call('GET', '/api/laporan?status=selesai', { token: T.admin });
   ok(r.status === 200 && r.data.rows.every((x) => x.status === 'dicetak') && r.data.kpi.total === total, 'filter status mengubah tabel, KPI tetap');
-  r = await call('GET', '/api/laporan?periode=bulanan', { token: T.op });
+  r = await call('GET', '/api/laporan?periode=bulanan', { token: T.admin });
   ok(r.data.series.every((s) => /^\d{4}-\d{2}$/.test(s.label)), 'periode bulanan');
-  r = await call('GET', '/api/laporan?periode=mingguan', { token: T.op });
+  r = await call('GET', '/api/laporan?periode=mingguan', { token: T.admin });
   ok(r.data.series.length > 0, 'periode mingguan');
   const kat = r.data.kategori_tersedia[0];
   r = await call('GET', `/api/laporan?kategori=${encodeURIComponent(kat)}`, { token: T.admin });
@@ -326,7 +396,7 @@ const fakeImg = (name) => ({ name, type: 'image/png', b64: Buffer.from('fakepng'
   r = await call('GET', '/api/laporan/export?format=xlsx', { token: T.admin });
   ok(r.status === 200, 'ekspor Excel');
   r = await call('GET', '/api/laporan/export?format=xlsx', { token: T.op });
-  ok(r.status === 403, 'operator hanya melihat (tanpa ekspor)');
+  ok(r.status === 403, 'operator tidak bisa ekspor laporan');
 
   console.log(`\nHasil: ${pass} lulus, ${fail} gagal`);
   server.close(); await db.close();

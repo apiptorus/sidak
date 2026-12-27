@@ -30,7 +30,7 @@ router.get('/', wrap(async (req, res) => {
   if (u.role === 'admin') {
     stats = { penduduk: await penduduk(), kk: await kk(), surat: await surat(), pengaduan: await pengaduan(), mutasi: await mutasi() };
   } else if (u.role === 'operator') {
-    stats = { disetujui_rw: await surat(['disetujui_rw']), diproses: await surat(['diajukan', 'divalidasi_rt']), selesai: status.selesai };
+    stats = { disetujui_rw: await surat(['disetujui_rw']), selesai: status.selesai };
   } else if (u.role === 'rt') {
     stats = { penduduk: await penduduk(), kk: await kk(), aktivasi: await kk(" AND k.status_aktivasi = 'menunggu'"), validasi: await surat(['diajukan']) };
   } else if (u.role === 'rw') {
@@ -47,7 +47,7 @@ router.get('/', wrap(async (req, res) => {
   const aktivitas = await db.query(
     `SELECT p.id, p.kode_pengajuan, p.status, p.created_at, js.nama_surat, wp.nama AS nama_warga
      FROM pengajuan_surat p JOIN warga_profil wp ON wp.id=p.warga_id JOIN kartu_keluarga k ON k.id=wp.kk_id
-     JOIN jenis_surat js ON js.id=p.jenis_surat_id WHERE 1=1${w.sql} ORDER BY p.id DESC LIMIT 5`, w.params);
+     JOIN jenis_surat js ON js.id=p.jenis_surat_id WHERE 1=1${w.sql}${u.role === 'operator' ? " AND p.status IN ('disetujui_rw','dicetak')" : ''} ORDER BY p.id DESC LIMIT 5`, w.params);
   res.json({ stats, status, aktivitas });
 }));
 

@@ -66,6 +66,9 @@ async function seed() {
     }
   }
 
+  // Satu akun demo yang belum diaktivasi (kode: DEMO2345)
+  await db.run('UPDATE users SET perlu_aktivasi=1, kode_aktivasi=? WHERE no_kk=?', [await h('DEMO2345'), wargaIds[2].noKk]);
+
   // Pengajuan contoh tersebar 28 hari, status beragam
   const statuses = ['dicetak', 'dicetak', 'dicetak', 'disetujui_rw', 'divalidasi_rt', 'diajukan', 'ditolak_rt', 'ditolak_rw', 'dicetak', 'diajukan'];
   const perDay = {};

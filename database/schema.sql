@@ -14,6 +14,8 @@ CREATE TABLE users (
   status_akun ENUM('aktif','nonaktif') NOT NULL DEFAULT 'aktif',
   dibuat_oleh_id BIGINT NULL,
   warga_id BIGINT NULL,
+  perlu_aktivasi TINYINT NOT NULL DEFAULT 0,
+  kode_aktivasi VARCHAR(255) NULL,
   created_at DATETIME NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
@@ -27,6 +29,7 @@ CREATE TABLE kartu_keluarga (
   no_wa VARCHAR(20) NULL,
   status_aktivasi ENUM('menunggu','aktif','nonaktif') NOT NULL DEFAULT 'aktif',
   diaktifkan_oleh_id BIGINT NULL,
+  daftar_mandiri TINYINT NOT NULL DEFAULT 0,
   created_at DATETIME NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 

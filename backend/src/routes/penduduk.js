@@ -29,7 +29,7 @@ function fields(b) {
 }
 
 // Tambah anggota ke KK yang sudah ada
-router.post('/', allow('rt', 'admin'), wrap(async (req, res) => {
+router.post('/', allow('admin'), wrap(async (req, res) => {
   const w = wilayah(req.user, 'k');
   const kk = (await db.query(`SELECT k.* FROM kartu_keluarga k WHERE k.id=?${w.sql}`, [req.body.kk_id, ...w.params]))[0];
   if (!kk) throw new HttpError(404, 'KK tidak ditemukan di wilayah Anda.');
@@ -40,7 +40,7 @@ router.post('/', allow('rt', 'admin'), wrap(async (req, res) => {
   res.status(201).json({ id: r.insertId });
 }));
 
-router.put('/:id', allow('rt', 'admin'), wrap(async (req, res) => {
+router.put('/:id', allow('admin'), wrap(async (req, res) => {
   const cur = await getWarga(req.user, req.params.id);
   const f = fields(req.body);
   if ((await db.query('SELECT id FROM warga_profil WHERE nik=? AND id<>?', [f.nik, cur.id])).length) throw new HttpError(409, 'NIK sudah dipakai warga lain.');
@@ -50,7 +50,7 @@ router.put('/:id', allow('rt', 'admin'), wrap(async (req, res) => {
   res.json({ ok: true });
 }));
 
-router.delete('/:id', allow('rt', 'admin'), wrap(async (req, res) => {
+router.delete('/:id', allow('admin'), wrap(async (req, res) => {
   const cur = await getWarga(req.user, req.params.id);
   if (cur.user_id) throw new HttpError(409, 'Ini pemegang akun keluarga. Nonaktifkan KK-nya bila perlu.');
   const used = await db.query('SELECT 1 FROM pengajuan_surat WHERE warga_id=? LIMIT 1', [cur.id]);
