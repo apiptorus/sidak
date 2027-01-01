@@ -3,7 +3,7 @@ const db = require('./db');
 const { HttpError } = require('./util');
 
 const SECRET = process.env.JWT_SECRET || 'dev-secret-ubah-di-env';
-const MINUTES = Number(process.env.SESSION_MINUTES || 30);
+const MINUTES = Math.max(Number(process.env.SESSION_MINUTES) || 30, 30);
 
 const signToken = (u) => jwt.sign({ id: u.id }, SECRET, { expiresIn: MINUTES * 60 });
 const habis = () => new HttpError(401, 'Sesi berakhir, silakan masuk kembali.');
