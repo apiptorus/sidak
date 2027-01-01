@@ -16,7 +16,8 @@ async function auth(req, res, next) {
     if (!h.startsWith('Bearer ')) throw new Error('no token');
     payload = jwt.verify(h.slice(7), SECRET);
   } catch (e) {
-    console.error('token ditolak:', e.message);
+        const p = jwt.decode((req.headers.authorization || '').slice(7));
+    console.error('token ditolak:', e.message, p ? `umur=${p.exp - p.iat}s lewat=${Math.floor(Date.now() / 1000) - p.exp}s` : '');
     return next(habis());
   }
   try {
