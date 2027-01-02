@@ -51,7 +51,23 @@ export async function fetchBlob(path) {
   const res = await request(path, { raw: true });
   return res.blob();
 }
-export function saveBlob(blob, filename) {
+// Di dalam APK, WebView tidak bisa mengunduh berkas: simpan ke cache lalu buka menu Bagikan.
+const diAplikasi = () => !!window.Capacitor?.isNativePlatform?.();
+async function bagikan(blob, filename) {
+  const { Filesystem, Directory } = await import('@capacitor/filesystem');
+  const { Share } = await import('@capacitor/share');
+  const data = await new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onload = () => res(String(r.result).split(',')[1]);
+    r.onerror = () => rej(new Error('Gagal membaca berkas.'));
+    r.readAsDataURL(blob);
+  });
+  const { uri } = await Filesystem.writeFile({ path: filename, data, directory: Directory.Cache });
+  try { await Share.share({ title: filename, files: [uri] }); }
+  catch (e) { if (!/cancel/i.test(e.message || '')) throw new Error('Gagal membuka berkas: ' + e.message); }
+}
+export async function saveBlob(blob, filename) {
+  if (diAplikasi()) return bagikan(blob, filename);
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url; a.download = filename;
@@ -59,6 +75,7 @@ export function saveBlob(blob, filename) {
   setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
 export function openBlob(blob, filename) {
+  if (diAplikasi()) { bagikan(blob, filename).catch((e) => window.alert(e.message)); return; }
   const url = URL.createObjectURL(blob);
   const w = window.open(url, '_blank');
   if (!w) saveBlob(blob, filename); // popup diblokir -> unduh saja

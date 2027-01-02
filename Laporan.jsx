@@ -19,7 +19,7 @@ export default function Laporan({ user, unread }) {
   const maxK = data ? Math.max(1, ...data.per_kategori.map((s) => s.total)) : 1;
   const ekspor = async (format) => {
     setBusy(format);
-    try { saveBlob(await fetchBlob('/api/laporan/export' + qs({ ...f, format })), `laporan-sidak.${format}`); ui.toast('Laporan diunduh'); }
+    try { await saveBlob(await fetchBlob('/api/laporan/export' + qs({ ...f, format })), `laporan-sidak.${format}`); ui.toast('Laporan siap'); }
     catch (e) { ui.toast(e.message, 'bad'); } finally { setBusy(''); }
   };
   const lbl = (s) => (f.periode === 'bulanan' ? s : fmtDate(s));
